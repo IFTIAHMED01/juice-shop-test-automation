@@ -1,94 +1,121 @@
 # OWASP Juice Shop — QA Test Automation
-## Project type: Individual QA test automation project
 
-An individual software quality assurance and test automation project covering selected functional and non-functional features of OWASP Juice Shop.
+**Project type:** Individual QA test automation project
 
-This repository contains the test scripts, test documentation, execution results, defect records, and supporting evidence developed for the project. The OWASP Juice Shop application source code is maintained separately in the original application repository.
+An individual software quality assurance and test automation project covering selected functional and non-functional features of [OWASP Juice Shop](https://github.com/IFTIAHMED01/juice-shop).
+
+This repository contains the test scripts, test documentation, execution results, defect records, and supporting evidence developed for the project. The OWASP Juice Shop application source code is maintained separately in the [original application repository](https://github.com/IFTIAHMED01/juice-shop).
 
 ## Testing scope
-Testing area	Tools	Cases
-Unit testing	TypeScript, Vitest	8
-API testing	Python, pytest, Requests	8
-Integration testing	Python, pytest, Requests	4
-Browser automation	Selenium, pytest	5
-Browser automation	Playwright, pytest	5
-Non-functional testing	Lighthouse, Python, Playwright, manual keyboard checks	5 documented test IDs
+
+| Testing area | Tools | Cases |
+|---|---|---:|
+| Unit testing | TypeScript, Vitest | 8 |
+| API testing | Python, pytest, Requests | 8 |
+| Integration testing | Python, pytest, Requests | 4 |
+| Browser automation | Selenium, pytest | 5 |
+| Browser automation | Playwright, pytest | 5 |
+| Non-functional testing | Lighthouse, Python, Playwright, manual keyboard checks | 5 documented test IDs |
+
 The project includes 30 functional test cases and five documented non-functional test IDs. NFT-01 and NFT-02 are two records from the same Lighthouse performance audit, so the five IDs represent four distinct non-functional checks.
 
 ## Recorded results
-Functional execution: 30/30 cases executed.
-Expected-behaviour outcome: 28 passed and 2 failed (93.33%).
-Defects identified: 2 registration-validation defects, both still open and not retested.
-Non-functional observations: Lighthouse performance score 44/100; accessibility score 87/100; five browser requests returned HTTP 200 with an average TTFB of 25.24 ms.
-Code coverage: Not measured.
-Load/stress testing: Not performed. The response-time check used five sequential requests only.
-Defects identified
-Defect	Finding	Status
-DEF-01 (API-05)	Registration accepted a malformed email address and returned HTTP 201.	Open; not retested
-DEF-02 (API-06)	Registration accepted a three-character password and returned HTTP 201.	Open; not retested
+
+- **Functional execution:** 30/30 cases executed.
+- **Expected-behaviour outcome:** 28 passed and 2 failed (93.33%).
+- **Defects identified:** 2 registration-validation defects, both still open and not retested.
+- **Non-functional observations:** Lighthouse performance score 44/100; accessibility score 87/100; five browser requests returned HTTP 200 with an average TTFB of 25.24 ms.
+- **Code coverage:** Not measured.
+- **Load/stress testing:** Not performed. The response-time check used five sequential requests only.
+
+### Defects identified
+
+| Defect | Finding | Status |
+|---|---|---|
+| DEF-01 (API-05) | Registration accepted a malformed email address and returned HTTP 201. | Open; not retested |
+| DEF-02 (API-06) | Registration accepted a three-character password and returned HTTP 201. | Open; not retested |
+
 The original API test assertions reported as passing did not enforce the expected rejection behaviour for these two cases. They are therefore counted as functional failures in the project’s expected-behaviour results.
 
 ## Tools and environment
+
 The recorded test environment was GitHub Codespaces (Linux), using OWASP Juice Shop v20.4.0-SNAPSHOT, Node.js 24.22.2, npm 11.19.1, Python 3.14.2, pytest 9.2.0, Requests 2.34.2, Vitest 5.1.1, Selenium 4.53.0, Playwright 1.65.2, Chromium 159.0.8154.6, and Lighthouse 13.6.0. The Selenium run recorded Google Chrome 158.0.8127.36.
 
 ## Repository contents
-tests/ — unit, API, integration, Selenium, and Playwright test scripts.
-non_functional/ — non-functional test scripts.
-test-results/ — execution summaries and result records.
-evidence/ — screenshots, reports, and supporting test evidence.
-requirements.txt — Python test dependencies, if included in this repository.
-TestPlan.pdf — testing objectives, scope, approach, environment, risks, and limitations.
-FinalReport.pdf — consolidated results, defect analysis, recommendations, and appendices.
-defect-register.xlsx — defect details and tracking.
-Reproducing the tests
-The original tests were executed with the test files located in the OWASP Juice Shop project environment. The unit tests also rely on application source files (including lib/utils.ts). Therefore, this standalone QA repository does not contain the full Juice Shop application source.
 
-Clone the OWASP Juice Shop application repository and follow its installation instructions.
+- `tests/` — unit, API, integration, Selenium, and Playwright test scripts.
+- `non_functional/` — non-functional test scripts.
+- `test-results/` — execution summaries and result records.
+- `evidence/` — screenshots, reports, and supporting test evidence.
+- `requirements.txt` — Python test dependencies, if included in this repository.
+- `TestPlan.pdf` — testing objectives, scope, approach, environment, risks, and limitations.
+- `FinalReport.pdf` — consolidated results, defect analysis, recommendations, and appendices.
+- `defect-register.xlsx` — defect details and tracking.
 
-Start the application from its project directory:
+## Reproducing the tests
 
-npm install
-npm start
-Confirm that the application is available at http://localhost:3000.
+The original tests were executed with the test files located in the OWASP Juice Shop project environment. The unit tests also rely on application source files (including `lib/utils.ts`). Therefore, this standalone QA repository does not contain the full Juice Shop application source.
 
-Make the QA test folders available at the corresponding paths in the Juice Shop project directory. Preserve the relative location of tests/unit/ because the unit tests use the application utility source.
+1. Clone the [OWASP Juice Shop application repository](https://github.com/IFTIAHMED01/juice-shop) and follow its installation instructions.
+2. Start the application from its project directory:
 
-Install the Python dependencies:
+   ```bash
+   npm install
+   npm start
+   ```
 
-pip install -r requirements.txt
-Install the Playwright browser:
+3. Confirm that the application is available at `http://localhost:3000`.
+4. Make the QA test folders available at the corresponding paths in the Juice Shop project directory. Preserve the relative location of `tests/unit/` because the unit tests use the application utility source.
+5. Install the Python dependencies:
 
-playwright install chromium
-Test commands
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+6. Install the Playwright browser:
+
+   ```bash
+   playwright install chromium
+   ```
+
+### Test commands
+
 Run these commands from the Juice Shop project directory after placing the QA test folders there:
 
-### Unit
+```bash
+# Unit
 npx vitest run tests/unit/utils.unit.test.ts
 
-### API
+# API
 pytest tests/api/ -v
 
-### Integration
+# Integration
 pytest tests/integration/ -v
 
-### Selenium
+# Selenium
 pytest tests/selenium/test_juice_shop_selenium.py -v
 
-### Playwright
+# Playwright
 pytest tests/playwright/test_juice_shop_playwright.py -v
 
-### Non-functional checks
+# Non-functional checks
 python non_functional/nft04_keyboard_test.py
 python non_functional/nft04_dropdown_test.py
 python non_functional/nft05_server_response_test.py
-Some checks require browser interaction or a manual Lighthouse audit; see the test plan and result records for their individual procedures. Use test accounts and generated test data only. Do not commit real passwords, tokens, .env files, or other secrets.
+```
+
+Some checks require browser interaction or a manual Lighthouse audit; see the test plan and result records for their individual procedures. Use test accounts and generated test data only. Do not commit real passwords, tokens, `.env` files, or other secrets.
 
 ## Project documents
-Test Plan
-Final QA Report
-Notes and limitations
+
+- [Test Plan](TestPlan.pdf)
+- [Final QA Report](FinalReport.pdf)
+
+## Notes and limitations
+
 This project covers selected application features rather than the entire Juice Shop application. The two API defects were documented but not fixed or retested. Lighthouse results are observations from the recorded Codespaces environment and may vary on other systems. The five-request TTFB measurement is not a load or stress test.
 
-Related project
-Application under test: OWASP Juice Shop
-QA test automation repository: https://github.com/IFTIAHMED01/juice-shop-test-automation
+## Related project
+
+- **Application under test:** [OWASP Juice Shop](https://github.com/IFTIAHMED01/juice-shop)
+- **QA test automation repository:** [https://github.com/IFTIAHMED01/juice-shop-test-automation](https://github.com/IFTIAHMED01/juice-shop-test-automation)
