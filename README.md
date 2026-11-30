@@ -5,7 +5,7 @@ An individual software quality assurance and test automation project covering se
 
 This repository contains the test scripts, test documentation, execution results, defect records, and supporting evidence developed for the project. The OWASP Juice Shop application source code is maintained separately in the original application repository.
 
-Testing scope
+## Testing scope
 Testing area	Tools	Cases
 Unit testing	TypeScript, Vitest	8
 API testing	Python, pytest, Requests	8
@@ -15,7 +15,7 @@ Browser automation	Playwright, pytest	5
 Non-functional testing	Lighthouse, Python, Playwright, manual keyboard checks	5 documented test IDs
 The project includes 30 functional test cases and five documented non-functional test IDs. NFT-01 and NFT-02 are two records from the same Lighthouse performance audit, so the five IDs represent four distinct non-functional checks.
 
-Recorded results
+## Recorded results
 Functional execution: 30/30 cases executed.
 Expected-behaviour outcome: 28 passed and 2 failed (93.33%).
 Defects identified: 2 registration-validation defects, both still open and not retested.
@@ -28,10 +28,10 @@ DEF-01 (API-05)	Registration accepted a malformed email address and returned HTT
 DEF-02 (API-06)	Registration accepted a three-character password and returned HTTP 201.	Open; not retested
 The original API test assertions reported as passing did not enforce the expected rejection behaviour for these two cases. They are therefore counted as functional failures in the project’s expected-behaviour results.
 
-Tools and environment
+## Tools and environment
 The recorded test environment was GitHub Codespaces (Linux), using OWASP Juice Shop v20.4.0-SNAPSHOT, Node.js 24.22.2, npm 11.19.1, Python 3.14.2, pytest 9.2.0, Requests 2.34.2, Vitest 5.1.1, Selenium 4.53.0, Playwright 1.65.2, Chromium 159.0.8154.6, and Lighthouse 13.6.0. The Selenium run recorded Google Chrome 158.0.8127.36.
 
-Repository contents
+## Repository contents
 tests/ — unit, API, integration, Selenium, and Playwright test scripts.
 non_functional/ — non-functional test scripts.
 test-results/ — execution summaries and result records.
@@ -62,28 +62,28 @@ playwright install chromium
 Test commands
 Run these commands from the Juice Shop project directory after placing the QA test folders there:
 
-# Unit
+### Unit
 npx vitest run tests/unit/utils.unit.test.ts
 
-# API
+### API
 pytest tests/api/ -v
 
-# Integration
+### Integration
 pytest tests/integration/ -v
 
-# Selenium
+### Selenium
 pytest tests/selenium/test_juice_shop_selenium.py -v
 
-# Playwright
+### Playwright
 pytest tests/playwright/test_juice_shop_playwright.py -v
 
-# Non-functional checks
+### Non-functional checks
 python non_functional/nft04_keyboard_test.py
 python non_functional/nft04_dropdown_test.py
 python non_functional/nft05_server_response_test.py
 Some checks require browser interaction or a manual Lighthouse audit; see the test plan and result records for their individual procedures. Use test accounts and generated test data only. Do not commit real passwords, tokens, .env files, or other secrets.
 
-Project documents
+## Project documents
 Test Plan
 Final QA Report
 Notes and limitations
