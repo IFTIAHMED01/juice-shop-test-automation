@@ -1,5 +1,5 @@
-OWASP Juice Shop — QA Test Automation
-Project type: Individual QA test automation project
+# OWASP Juice Shop — QA Test Automation
+## Project type: Individual QA test automation project
 
 An individual software quality assurance and test automation project covering selected functional and non-functional features of OWASP Juice Shop.
 
