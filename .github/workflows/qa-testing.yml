@@ -56,3 +56,40 @@ jobs:
       - name: Stop application
         if: always()
         run: docker rm -f juice-shop
+
+        
+unit-testing:
+    name: Automated Unit Testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout QA repository
+        uses: actions/checkout@v4
+
+      - name: Checkout Juice Shop source code
+        uses: actions/checkout@v4
+        with:
+          repository: IFTIAHMED01/juice-shop
+          ref: master
+          path: juice-shop-source
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install application dependencies
+        working-directory: juice-shop-source
+        run: |
+          CYPRESS_INSTALL_BINARY=0 npm install --ignore-scripts
+
+      - name: Copy unit tests and configuration
+        run: |
+          mkdir -p juice-shop-source/tests/unit
+          cp tests/unit/utils.unit.test.ts juice-shop-source/tests/unit/
+          cp vitest.config.ts juice-shop-source/
+
+      - name: Execute Vitest unit tests
+        working-directory: juice-shop-source
+        run: npx vitest run tests/unit/utils.unit.test.ts
