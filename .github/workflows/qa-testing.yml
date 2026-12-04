@@ -35,6 +35,9 @@ jobs:
       - name: Execute API tests
         run: pytest tests/api/test_api.py -v
 
+      - name: Execute Integration tests
+        run: pytest tests/integration -v
+
       - name: Stop application
         if: always()
         run: docker rm -f juice-shop
