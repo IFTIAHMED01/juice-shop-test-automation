@@ -1,3 +1,4 @@
+
 name: Automated QA Testing
 
 on:
@@ -22,8 +23,11 @@ jobs:
         with:
           python-version: '3.14'
 
-      - name: Install API testing dependencies
-        run: pip install pytest==9.2.0 requests==2.34.2
+      - name: Install testing dependencies
+        run: pip install pytest==9.2.0 requests==2.34.2 playwright==1.65.2 pytest-playwright==0.10.0
+
+      - name: Install Playwright Chromium browser
+        run: python -m playwright install --with-deps chromium
 
       - name: Start OWASP Juice Shop
         run: |
@@ -38,6 +42,9 @@ jobs:
 
       - name: Execute Integration tests
         run: pytest tests/integration -v
+
+      - name: Execute Playwright tests
+        run: pytest tests/playwright/test_juice_shop_playwright.py -v
 
       - name: Stop application
         if: always()
