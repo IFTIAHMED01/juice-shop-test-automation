@@ -108,21 +108,22 @@ python non_functional/nft05_server_response_test.py
 
 Some checks require browser interaction or a manual Lighthouse audit; see the test plan and result records for their individual procedures. Use test accounts and generated test data only. Do not commit real passwords, tokens, `.env` files, or other secrets.
 
-
 ## Continuous Integration (CI)
 
-GitHub Actions has been implemented to automate API and
-integration testing using a CI pipeline.
+GitHub Actions has been implemented to automate API,
+integration and Playwright testing using a CI pipeline.
 
 The Automated Functional Testing job automatically performs
 the following tasks:
 
 - Checks out the repository.
 - Sets up Python and installs testing dependencies.
+- Installs the Playwright Chromium browser and system dependencies.
 - Starts OWASP Juice Shop using Docker.
 - Verifies application readiness.
 - Executes 8 automated API test scripts using Pytest.
 - Executes 4 automated integration test scripts using Pytest.
+- Executes 5 automated Playwright test scripts using Chromium.
 - Stops and removes the Docker container after testing.
 
 The workflow is triggered automatically on pushes and pull
@@ -135,22 +136,27 @@ requests to the main branch and can also be triggered manually.
 | CI Tool | GitHub Actions |
 | Workflow Name | Automated QA Testing |
 | Job Name | Automated Functional Testing |
-| Testing Categories | API and Integration Testing |
+| Testing Categories | API, Integration and Playwright Testing |
 | Environment | Ubuntu |
 | Application Setup | Docker |
+| Browser | Chromium |
 | API Test Scripts Executed | 8 |
 | API Test Scripts Passed | 8 |
 | Integration Test Scripts Executed | 4 |
 | Integration Test Scripts Passed | 4 |
-| Total Test Scripts Executed | 12 |
-| Total Test Scripts Passed | 12 |
-| Pipeline Duration (Run #3) | 26 seconds |
+| Playwright Test Scripts Executed | 5 |
+| Playwright Test Scripts Passed | 5 |
+| Total Test Scripts Executed | 17 |
+| Total Test Scripts Passed | 17 |
+| Pipeline Duration (Run #5) | 54 seconds |
 | API Test Execution Time (Run #1) | 0.27 seconds |
 | Integration Test Execution Time (Run #3) | 0.49 seconds |
+| Playwright Test Execution Time (Run #5) | 8.02 seconds |
 | Pipeline Status | Successful |
 
-All 12 automated test scripts passed through the CI pipeline.
+All 17 automated test scripts passed through the CI pipeline.
 The two previously documented API validation defects remain open.
+Non-blocking deprecation warnings were observed during CI execution.
 
 ### CI Evidence
 
@@ -158,6 +164,7 @@ The two previously documented API validation defects remain open.
 - [CI Execution Screenshots](evidence/ci/)
 - [CI API Execution Log](test-results/ci/CI_API_Execution_Log.zip)
 - [CI Integration Execution Log](test-results/ci/CI_Integration_Execution_Log.zip)
+- [CI Playwright Execution Log](test-results/ci/CI_Playwright_Execution_Log.zip)
 - [GitHub Actions Run History](https://github.com/IFTIAHMED01/juice-shop-test-automation/actions)
 
 ## Project documents
