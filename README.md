@@ -110,26 +110,33 @@ Some checks require browser interaction or a manual Lighthouse audit; see the te
 
 ## Continuous Integration (CI)
 
-GitHub Actions has been implemented to automate API,
-integration, Playwright and Selenium testing using a CI pipeline.
+GitHub Actions has been implemented to automate API, integration, Playwright, Selenium and unit testing through a CI pipeline.
 
-The Automated Functional Testing job automatically performs
-the following tasks:
+The workflow consists of two parallel jobs.
 
-- Checks out the repository.
+### Automated Functional Testing
+
+- Checks out the QA repository.
 - Sets up Python and installs testing dependencies.
 - Installs the Playwright Chromium browser and system dependencies.
 - Verifies Google Chrome and ChromeDriver availability.
 - Starts OWASP Juice Shop using Docker.
 - Verifies application readiness.
-- Executes 8 automated API test scripts using Pytest.
-- Executes 4 automated integration test scripts using Pytest.
-- Executes 5 automated Playwright test scripts using Chromium.
-- Executes 5 automated Selenium test scripts using Google Chrome.
+- Executes 8 automated API tests using Pytest.
+- Executes 4 automated integration tests using Pytest.
+- Executes 5 automated Playwright tests using Chromium.
+- Executes 5 automated Selenium tests using Google Chrome.
 - Stops and removes the Docker container after testing.
 
-The workflow is triggered automatically on pushes and pull
-requests to the main branch and can also be triggered manually.
+### Automated Unit Testing
+
+- Checks out the QA repository and OWASP Juice Shop source code.
+- Sets up Node.js 24.
+- Installs application dependencies.
+- Copies the unit test script and Vitest configuration.
+- Executes 8 automated unit tests using Vitest.
+
+The workflow is triggered automatically on pushes and pull requests to the main branch and can also be triggered manually.
 
 ### CI Execution Results
 
@@ -137,37 +144,37 @@ requests to the main branch and can also be triggered manually.
 |---|---|
 | CI Tool | GitHub Actions |
 | Workflow Name | Automated QA Testing |
-| Job Name | Automated Functional Testing |
-| Testing Categories | API, Integration, Playwright and Selenium |
 | Environment | Ubuntu |
 | Application Setup | Docker |
 | Browsers | Chromium and Google Chrome |
-| API Test Scripts Executed | 8 |
-| API Test Scripts Passed | 8 |
-| Integration Test Scripts Executed | 4 |
-| Integration Test Scripts Passed | 4 |
-| Playwright Test Scripts Executed | 5 |
-| Playwright Test Scripts Passed | 5 |
-| Selenium Test Scripts Executed | 5 |
-| Selenium Test Scripts Passed | 5 |
-| Total Test Scripts Executed | 22 |
-| Total Test Scripts Passed | 22 |
-| CI Test Script Pass Rate | 100% |
-| Pipeline Duration (Run #9) | 2 minutes 1 second |
-| API Test Execution Time (Run #1) | 0.27 seconds |
-| Integration Test Execution Time (Run #3) | 0.49 seconds |
-| Playwright Test Execution Time (Run #5) | 8.02 seconds |
-| Selenium Test Execution Time (Run #9) | 59.72 seconds |
+| Unit Testing Framework | Vitest 5.1.2 |
+| API Tests Executed | 8 |
+| API Tests Passed | 8 |
+| Integration Tests Executed | 4 |
+| Integration Tests Passed | 4 |
+| Playwright Tests Executed | 5 |
+| Playwright Tests Passed | 5 |
+| Selenium Tests Executed | 5 |
+| Selenium Tests Passed | 5 |
+| Unit Tests Executed | 8 |
+| Unit Tests Passed | 8 |
+| Total Automated Tests Executed | 30 |
+| Total Automated Tests Passed | 30 |
+| CI Test Pass Rate | 100% |
+| Functional Testing Job Duration | 3 minutes 2 seconds |
+| Unit Testing Job Duration | 47 seconds |
+| Vitest Execution Duration | 264 ms |
+| Overall Pipeline Duration | 3 minutes 8 seconds |
+| Reference Workflow | Run #14, Attempt #2 |
 | Pipeline Status | Successful |
 
-All 22 automated test scripts passed through the CI pipeline.
-The two previously documented API validation defects remain open.
-Non-blocking deprecation warnings were observed during CI execution.
+All 30 automated tests passed through the CI pipeline. The two previously documented API validation defects remain open.
 
-Selenium browser configuration was adapted to support both
-GitHub Codespaces and GitHub Actions. Explicit synchronization
-was implemented to prevent dialog overlays from intercepting
-login button interactions.
+Selenium browser configuration was adapted to support both GitHub Codespaces and GitHub Actions. A centralized popup-handling mechanism was implemented to improve browser synchronization and address intermittent dialog overlay failures.
+
+Two consecutive successful workflow executions were completed following the synchronization improvements.
+
+Non-blocking deprecation and configuration compatibility warnings were observed during CI execution.
 
 ### CI Evidence
 
@@ -177,6 +184,7 @@ login button interactions.
 - [CI Integration Execution Log](test-results/ci/CI_Integration_Execution_Log.zip)
 - [CI Playwright Execution Log](test-results/ci/CI_Playwright_Execution_Log.zip)
 - [CI Selenium Execution Log](test-results/ci/CI_Selenium_Execution_Log.zip)
+- [CI Unit Execution Log](test-results/ci/CI_Unit_Execution_Log.zip)
 - [GitHub Actions Run History](https://github.com/IFTIAHMED01/juice-shop-test-automation/actions)
 
 ## Project documents
