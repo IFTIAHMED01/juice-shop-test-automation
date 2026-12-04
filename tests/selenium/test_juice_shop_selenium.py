@@ -53,6 +53,20 @@ def test_search_product(driver):
     except Exception:
         pass
 
+        # Wait for the dialog overlay to disappear
+    wait.until(
+        EC.invisibility_of_element_located(
+            (By.CSS_SELECTOR, ".cdk-overlay-backdrop-showing")
+        )
+    )
+
+       # Wait for the dialog overlay to disappear
+    wait.until(
+        EC.invisibility_of_element_located(
+            (By.CSS_SELECTOR, ".cdk-overlay-backdrop-showing")
+        )
+    )
+
     # Open search
     search_button = wait.until(
         EC.element_to_be_clickable(
