@@ -1,4 +1,9 @@
 import uuid
+from selenium.common.exceptions import (
+    TimeoutException,
+    ElementClickInterceptedException,
+    StaleElementReferenceException
+)
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
@@ -6,22 +11,61 @@ from selenium.webdriver.support import expected_conditions as EC
 
 BASE_URL = "http://localhost:3000"
 
+
+def dismiss_popups(driver):
+    welcome = (
+        By.CSS_SELECTOR,
+        'button[aria-label="Close Welcome Banner"]'
+    )
+    cookie = (
+        By.CSS_SELECTOR,
+        'a[aria-label="dismiss cookie message"]'
+    )
+    overlay = (
+        By.CSS_SELECTOR,
+        ".cdk-overlay-backdrop-showing"
+    )
+
+    def clear_popups(d):
+        try:
+            for locator in (welcome, cookie):
+                for element in d.find_elements(*locator):
+                    if element.is_displayed():
+                        if element.is_enabled():
+                            element.click()
+                        return False
+
+            return not any(
+                element.is_displayed()
+                for element in d.find_elements(*overlay)
+            )
+
+        except (
+            ElementClickInterceptedException,
+            StaleElementReferenceException
+        ):
+            return False
+
+    try:
+        WebDriverWait(driver, 8).until(
+            EC.visibility_of_element_located(welcome)
+        )
+    except TimeoutException:
+        pass
+
+    WebDriverWait(driver, 25, poll_frequency=0.25).until(
+        clear_popups,
+        "Unable to dismiss application popups"
+    )
+
+
 #Verify homepage loads [1st Test Case]
 def test_homepage_loads_successfully(driver):
     driver.get(BASE_URL)
 
     wait = WebDriverWait(driver, 10)
 
-    # Close the welcome banner if it appears
-    try:
-        close_button = wait.until(
-            EC.element_to_be_clickable(
-                (By.CSS_SELECTOR, 'button[aria-label="Close Welcome Banner"]')
-            )
-        )
-        close_button.click()
-    except Exception:
-        pass
+    dismiss_popups(driver)
 
     # Verify the homepage title
     assert driver.title == "OWASP Juice Shop"
@@ -42,30 +86,9 @@ def test_search_product(driver):
 
     wait = WebDriverWait(driver, 10)
 
-    # Close welcome banner if it appears
-    try:
-        close_button = wait.until(
-            EC.element_to_be_clickable(
-                (By.CSS_SELECTOR, 'button[aria-label="Close Welcome Banner"]')
-            )
-        )
-        close_button.click()
-    except Exception:
-        pass
+    dismiss_popups(driver)
 
-        # Wait for the dialog overlay to disappear
-    wait.until(
-        EC.invisibility_of_element_located(
-            (By.CSS_SELECTOR, ".cdk-overlay-backdrop-showing")
-        )
-    )
 
-       # Wait for the dialog overlay to disappear
-    wait.until(
-        EC.invisibility_of_element_located(
-            (By.CSS_SELECTOR, ".cdk-overlay-backdrop-showing")
-        )
-    )
 
     # Open search
     search_button = wait.until(
@@ -99,39 +122,8 @@ def test_login_with_invalid_credentials(driver):
 
     wait = WebDriverWait(driver, 15)
 
-    # Close the welcome dialog if it appears
-    try:
-        close_button = WebDriverWait(driver, 5).until(
-            EC.element_to_be_clickable(
-                (By.CSS_SELECTOR, 'button[aria-label="Close Welcome Banner"]')
-            )
-        )
-        close_button.click()
-    except Exception:
-        pass
+    dismiss_popups(driver)
 
-    # Dismiss the cookie consent popup if it appears
-    try:
-        cookie_popup = driver.find_element(
-            By.CSS_SELECTOR, ".cc-window"
-        )
-
-        if cookie_popup.is_displayed():
-            driver.execute_script(
-                """
-                document.querySelector(
-                    'a[aria-label="dismiss cookie message"]'
-                ).click();
-                """
-            )
-
-            wait.until(
-                EC.invisibility_of_element_located(
-                    (By.CSS_SELECTOR, ".cc-window")
-                )
-            )
-    except Exception:
-        pass
 
     # Enter invalid email and password
     email_input = wait.until(
@@ -149,12 +141,6 @@ def test_login_with_invalid_credentials(driver):
         )
     )
 
-        # Wait for the dialog overlay to disappear
-    wait.until(
-        EC.invisibility_of_element_located(
-            (By.CSS_SELECTOR, ".cdk-overlay-backdrop-showing")
-        )
-    )
 
     # Click the login button
     login_button = wait.until(
@@ -176,33 +162,8 @@ def test_registration_and_login_workflow(driver):
 
     wait = WebDriverWait(driver, 20)
 
-    # Close the welcome dialog if it appears
-    try:
-        close_button = WebDriverWait(driver, 5).until(
-            EC.element_to_be_clickable(
-                (By.CSS_SELECTOR, 'button[aria-label="Close Welcome Banner"]')
-            )
-        )
-        close_button.click()
-    except Exception:
-        pass
+    dismiss_popups(driver)
 
-    # Dismiss the cookie consent popup if it appears
-    try:
-        cookie_popup = driver.find_element(
-            By.CSS_SELECTOR, ".cc-window"
-        )
-
-        if cookie_popup.is_displayed():
-            driver.execute_script(
-                """
-                document.querySelector(
-                    'a[aria-label="dismiss cookie message"]'
-                ).click();
-                """
-            )
-    except Exception:
-        pass
 
     
     # Generate a unique email for registration
@@ -301,33 +262,8 @@ def test_add_product_to_basket(driver):
 
     wait = WebDriverWait(driver, 20)
 
-    # Close the welcome dialog if it appears
-    try:
-        close_button = WebDriverWait(driver, 5).until(
-            EC.element_to_be_clickable(
-                (By.CSS_SELECTOR, 'button[aria-label="Close Welcome Banner"]')
-            )
-        )
-        close_button.click()
-    except Exception:
-        pass
+    dismiss_popups(driver)
 
-    # Dismiss the cookie consent popup if it appears
-    try:
-        cookie_popup = driver.find_element(
-            By.CSS_SELECTOR, ".cc-window"
-        )
-
-        if cookie_popup.is_displayed():
-            driver.execute_script(
-                """
-                document.querySelector(
-                    'a[aria-label="dismiss cookie message"]'
-                ).click();
-                """
-            )
-    except Exception:
-        pass
 
     # Open the search field
     search_button = wait.until(
