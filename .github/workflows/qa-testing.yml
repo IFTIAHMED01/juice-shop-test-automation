@@ -58,7 +58,7 @@ jobs:
         run: docker rm -f juice-shop
 
         
-unit-testing:
+  unit-testing:
     name: Automated Unit Testing
     runs-on: ubuntu-latest
     timeout-minutes: 15
