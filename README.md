@@ -108,42 +108,56 @@ python non_functional/nft05_server_response_test.py
 
 Some checks require browser interaction or a manual Lighthouse audit; see the test plan and result records for their individual procedures. Use test accounts and generated test data only. Do not commit real passwords, tokens, `.env` files, or other secrets.
 
+
 ## Continuous Integration (CI)
 
-GitHub Actions has been implemented to automate API testing
-using a CI pipeline.
+GitHub Actions has been implemented to automate API and
+integration testing using a CI pipeline.
 
-The workflow automatically performs the following tasks:
+The Automated Functional Testing job automatically performs
+the following tasks:
 
 - Checks out the repository.
 - Sets up Python and installs testing dependencies.
 - Starts OWASP Juice Shop using Docker.
 - Verifies application readiness.
 - Executes 8 automated API test scripts using Pytest.
+- Executes 4 automated integration test scripts using Pytest.
 - Stops and removes the Docker container after testing.
+
+The workflow is triggered automatically on pushes and pull
+requests to the main branch and can also be triggered manually.
 
 ### CI Execution Results
 
 | Metric | Result |
 |---|---|
 | CI Tool | GitHub Actions |
-| Testing Category | API Testing |
+| Workflow Name | Automated QA Testing |
+| Job Name | Automated Functional Testing |
+| Testing Categories | API and Integration Testing |
 | Environment | Ubuntu |
 | Application Setup | Docker |
-| Test Scripts Executed | 8 |
-| Test Scripts Passed | 8 |
-| Pipeline Duration | 26 seconds |
-| Test Execution Time | 0.27 seconds |
+| API Test Scripts Executed | 8 |
+| API Test Scripts Passed | 8 |
+| Integration Test Scripts Executed | 4 |
+| Integration Test Scripts Passed | 4 |
+| Total Test Scripts Executed | 12 |
+| Total Test Scripts Passed | 12 |
+| Pipeline Duration (Run #3) | 26 seconds |
+| API Test Execution Time (Run #1) | 0.27 seconds |
+| Integration Test Execution Time (Run #3) | 0.49 seconds |
 | Pipeline Status | Successful |
 
-All 8 automated scripts passed during the initial CI execution.
+All 12 automated test scripts passed through the CI pipeline.
 The two previously documented API validation defects remain open.
 
 ### CI Evidence
 
 - [GitHub Actions Workflow](.github/workflows/qa-testing.yml)
 - [CI Execution Screenshots](evidence/ci/)
-- [CI Execution Log](test-results/ci/)
+- [CI API Execution Log](test-results/ci/CI_API_Execution_Log.zip)
+- [CI Integration Execution Log](test-results/ci/CI_Integration_Execution_Log.zip)
 - [GitHub Actions Run History](https://github.com/IFTIAHMED01/juice-shop-test-automation/actions)
 
 ## Project documents
