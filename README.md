@@ -1,5 +1,7 @@
 # OWASP Juice Shop — QA Test Automation
 
+[![Automated QA Testing](https://github.com/IFTIAHMED01/juice-shop-test-automation/actions/workflows/qa-testing.yml/badge.svg?branch=main)](https://github.com/IFTIAHMED01/juice-shop-test-automation/actions/workflows/qa-testing.yml)
+
 **Project type:** Individual QA test automation project
 
 An individual software quality assurance and test automation project covering selected functional and non-functional features of [OWASP Juice Shop](https://github.com/IFTIAHMED01/juice-shop).
@@ -105,6 +107,44 @@ python non_functional/nft05_server_response_test.py
 ```
 
 Some checks require browser interaction or a manual Lighthouse audit; see the test plan and result records for their individual procedures. Use test accounts and generated test data only. Do not commit real passwords, tokens, `.env` files, or other secrets.
+
+## Continuous Integration (CI)
+
+GitHub Actions has been implemented to automate API testing
+using a CI pipeline.
+
+The workflow automatically performs the following tasks:
+
+- Checks out the repository.
+- Sets up Python and installs testing dependencies.
+- Starts OWASP Juice Shop using Docker.
+- Verifies application readiness.
+- Executes 8 automated API test scripts using Pytest.
+- Stops and removes the Docker container after testing.
+
+### CI Execution Results
+
+| Metric | Result |
+|---|---|
+| CI Tool | GitHub Actions |
+| Testing Category | API Testing |
+| Environment | Ubuntu |
+| Application Setup | Docker |
+| Test Scripts Executed | 8 |
+| Test Scripts Passed | 8 |
+| Pipeline Duration | 26 seconds |
+| Test Execution Time | 0.27 seconds |
+| Pipeline Status | Successful |
+
+All 8 automated scripts passed during the initial CI execution.
+The two previously documented API validation defects remain open.
+
+### CI Evidence
+
+- [GitHub Actions Workflow](.github/workflows/qa-testing.yml)
+- [CI Execution Screenshots](evidence/ci/)
+- [CI Execution Log](test-results/ci/)
+- [GitHub Actions Run History](https://github.com/IFTIAHMED01/juice-shop-test-automation/actions)
 
 ## Project documents
 
