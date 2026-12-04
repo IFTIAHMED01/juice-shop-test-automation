@@ -84,4 +84,17 @@ with sync_playwright() as p:
     print("non_functional/nft04_keyboard_results.json")
     print("non_functional/NFT-04_Keyboard_Navigation.png")
 
+    # Automated CI validation
+    assert len(results) == 20, "Expected 20 keyboard focus measurements."
+    assert all(r.get("tag") for r in results), "Invalid keyboard focus result."
+
+    focused_elements = {
+        (r["tag"], r["text"]) for r in results
+        if r["tag"] not in ("BODY", "HTML")
+    }
+
+    assert len(focused_elements) > 1, "Keyboard focus did not move between distinguishable elements."
+
     browser.close()
+
+    print("NFT-04 keyboard navigation validation: PASSED")

@@ -20,7 +20,8 @@ with sync_playwright() as p:
     dropdown = page.locator("mat-select").first
     dropdown.focus()
 
-    print("Initial dropdown value:", dropdown.inner_text().strip())
+    initial_value = dropdown.inner_text().strip()
+    print("Initial dropdown value:", initial_value)
 
     # Open dropdown using Enter
     page.keyboard.press("Enter")
@@ -55,4 +56,11 @@ with sync_playwright() as p:
     print("\nScreenshot saved:")
     print("non_functional/NFT-04_Keyboard_Dropdown_Test.png")
 
+    # Automated CI validation
+    assert dropdown_opened, "Keyboard dropdown failed to open."
+    selected_value = dropdown.inner_text().strip()
+    assert selected_value != initial_value, "Keyboard selection did not change the dropdown value."
+
     browser.close()
+
+    print("NFT-04 dropdown validation: PASSED")

@@ -14,7 +14,6 @@ RESULTS = []
 with sync_playwright() as p:
     browser = p.chromium.launch(
         headless=True,
-        executable_path="/home/codespace/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
         args=["--no-sandbox"]
     )
 
@@ -101,3 +100,11 @@ print(f"Average TTFB: {summary['average_ttfb_ms']} ms")
 print(f"Minimum TTFB: {summary['minimum_ttfb_ms']} ms")
 print(f"Maximum TTFB: {summary['maximum_ttfb_ms']} ms")
 print("\nResults and screenshot saved in non_functional/")
+
+
+# Automated CI validation
+assert len(RESULTS) == 5, "Expected five measurements."
+assert len(successful) == 5, "Not all HTTP responses returned 200."
+assert all(r["ttfb_ms"] >= 0 for r in RESULTS), "Invalid response time."
+
+print("NFT-05 automated validation: PASSED")

@@ -93,3 +93,90 @@ jobs:
       - name: Execute Vitest unit tests
         working-directory: juice-shop-source
         run: npx vitest run tests/unit/utils.unit.test.ts
+
+
+  non-functional-testing:
+    name: Automated Non-Functional Testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Playwright
+        run: pip install playwright==1.65.2
+
+      - name: Install Chromium browser
+        run: python -m playwright install --with-deps chromium
+
+      - name: Install Lighthouse
+        run: npm install -g lighthouse@13.6.0
+
+      - name: Start OWASP Juice Shop
+        run: |
+          docker run -d --name juice-shop -p 3000:3000 bkimminich/juice-shop:latest
+
+      - name: Wait for application
+        run: |
+          timeout 180 bash -c 'until curl -fsS http://localhost:3000/api/Products > /dev/null; do sleep 5; done'
+
+      - name: Prepare results directory
+        run: |
+          mkdir -p test-results/non-functional-ci
+          rm -f non_functional/NFT-*.png
+          rm -f non_functional/nft04_keyboard_results.json
+          rm -f non_functional/nft05_response_results.json
+          rm -f non_functional/nft05_response_summary.csv
+
+      - name: Execute Lighthouse performance and accessibility tests
+        run: |
+          lighthouse http://localhost:3000 \
+            --chrome-path=/usr/bin/google-chrome \
+            --chrome-flags="--headless --no-sandbox" \
+            --only-categories=performance,accessibility \
+            --output=html \
+            --output=json \
+            --output-path=test-results/non-functional-ci/lighthouse
+
+      - name: Execute keyboard navigation test
+        if: success() || failure()
+        run: python non_functional/nft04_keyboard_test.py
+
+      - name: Execute keyboard dropdown test
+        if: success() || failure()
+        run: python non_functional/nft04_dropdown_test.py
+
+      - name: Execute server response time test
+        if: success() || failure()
+        run: python non_functional/nft05_server_response_test.py
+
+      - name: Collect non-functional testing evidence
+        if: always()
+        run: |
+          mkdir -p test-results/non-functional-ci
+          cp non_functional/NFT-*.png test-results/non-functional-ci/ 2>/dev/null || true
+          cp non_functional/nft04_keyboard_results.json test-results/non-functional-ci/ 2>/dev/null || true
+          cp non_functional/nft05_response_results.json test-results/non-functional-ci/ 2>/dev/null || true
+          cp non_functional/nft05_response_summary.csv test-results/non-functional-ci/ 2>/dev/null || true
+
+      - name: Upload non-functional testing evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: non-functional-test-results
+          path: test-results/non-functional-ci/
+
+      - name: Stop application
+        if: always()
+        run: docker rm -f juice-shop
