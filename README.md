@@ -110,9 +110,9 @@ Some checks require browser interaction or a manual Lighthouse audit; see the te
 
 ## Continuous Integration (CI)
 
-GitHub Actions has been implemented to automate API, integration, Playwright, Selenium and unit testing through a CI pipeline.
+GitHub Actions has been implemented to automate API, integration, Playwright, Selenium, unit and non-functional testing through a CI pipeline.
 
-The workflow consists of two parallel jobs.
+The workflow consists of three independent parallel jobs.
 
 ### Automated Functional Testing
 
@@ -136,6 +136,21 @@ The workflow consists of two parallel jobs.
 - Copies the unit test script and Vitest configuration.
 - Executes 8 automated unit tests using Vitest.
 
+### Automated Non-Functional Testing
+
+- Checks out the QA repository.
+- Sets up Python 3.14 and Node.js 24.
+- Installs Playwright, Chromium and Lighthouse 13.6.0.
+- Starts OWASP Juice Shop using Docker.
+- Verifies application readiness.
+- Prepares a directory for newly generated CI evidence.
+- Executes Lighthouse performance and accessibility audits (NFT-01, NFT-02 and NFT-03).
+- Executes keyboard navigation and dropdown validation using Playwright (NFT-04).
+- Executes five server response time measurements and validates HTTP responses (NFT-05).
+- Generates HTML, JSON, CSV and screenshot evidence.
+- Automatically uploads non-functional testing evidence as a GitHub Actions artifact.
+- Stops and removes the Docker container after testing.
+
 The workflow is triggered automatically on pushes and pull requests to the main branch and can also be triggered manually.
 
 ### CI Execution Results
@@ -158,23 +173,54 @@ The workflow is triggered automatically on pushes and pull requests to the main 
 | Selenium Tests Passed | 5 |
 | Unit Tests Executed | 8 |
 | Unit Tests Passed | 8 |
-| Total Automated Tests Executed | 30 |
-| Total Automated Tests Passed | 30 |
-| CI Test Pass Rate | 100% |
-| Functional Testing Job Duration | 3 minutes 2 seconds |
-| Unit Testing Job Duration | 47 seconds |
-| Vitest Execution Duration | 264 ms |
-| Overall Pipeline Duration | 3 minutes 8 seconds |
-| Reference Workflow | Run #14, Attempt #2 |
+| Total Functional and Unit Tests Executed | 30 |
+| Total Functional and Unit Tests Passed | 30 |
+| Functional and Unit Test Script Pass Rate | 100% |
+| Non-Functional Test Cases Executed | 5 |
+| Non-Functional Testing Job Status | Successful |
+| Functional Testing Job Duration | 3 minutes 6 seconds |
+| Unit Testing Job Duration | 48 seconds |
+| Non-Functional Testing Job Duration | 1 minute 28 seconds |
+| Overall Pipeline Duration | 3 minutes 9 seconds |
+| Reference Workflow | Run #16, Attempt #1 |
 | Pipeline Status | Successful |
 
-All 30 automated tests passed through the CI pipeline. The two previously documented API validation defects remain open.
+All 30 automated functional and unit test scripts passed through the CI pipeline. All five non-functional test cases were executed successfully, with keyboard and server response validations passing. The two previously documented API validation defects remain open.
 
 Selenium browser configuration was adapted to support both GitHub Codespaces and GitHub Actions. A centralized popup-handling mechanism was implemented to improve browser synchronization and address intermittent dialog overlay failures.
 
-Two consecutive successful workflow executions were completed following the synchronization improvements.
+Two consecutive successful executions of the complete three-job CI pipeline were completed in Run #16, Attempts #1 and #2.
 
 Non-blocking deprecation and configuration compatibility warnings were observed during CI execution.
+
+### Non-Functional CI Execution Results
+
+The following results were recorded during Run #16, Attempt #1.
+
+| Metric | Result |
+|---|---|
+| Lighthouse Version | 13.6.0 |
+| Performance Score | 49/100 |
+| Accessibility Score | 87/100 |
+| First Contentful Paint (FCP) | 0.7 s |
+| Largest Contentful Paint (LCP) | 7.4 s |
+| Speed Index | 3.7 s |
+| Total Blocking Time (TBT) | 1,260 ms |
+| Cumulative Layout Shift (CLS) | 0.065 |
+| Keyboard Focus Measurements | 20 |
+| Keyboard Navigation Validation | Passed |
+| Keyboard Dropdown Validation | Passed |
+| Initial Dropdown Value | 16 |
+| Selected Dropdown Value | 32 |
+| Server Response Measurements | 5 |
+| Successful HTTP Responses | 5/5 |
+| Average TTFB | 3.0 ms |
+| Minimum TTFB | 2.1 ms |
+| Maximum TTFB | 4.0 ms |
+| Server Response Validation | Passed |
+| Automatically Uploaded Evidence Files | 8 |
+
+Lighthouse performance and accessibility audits are measurement-based and do not enforce minimum score thresholds. Successful audit execution does not indicate that all performance or accessibility requirements have been satisfied.
 
 ### CI Evidence
 
@@ -185,6 +231,9 @@ Non-blocking deprecation and configuration compatibility warnings were observed 
 - [CI Playwright Execution Log](test-results/ci/CI_Playwright_Execution_Log.zip)
 - [CI Selenium Execution Log](test-results/ci/CI_Selenium_Execution_Log.zip)
 - [CI Unit Execution Log](test-results/ci/CI_Unit_Execution_Log.zip)
+- [CI Non-Functional Execution Log](test-results/ci/CI_NonFunctional_Execution_Log.zip)
+- [CI Non-Functional Test Results](test-results/ci/CI_NonFunctional_Test_Results.zip)
+- [Complete Pipeline Stability Evidence](evidence/ci/CI_19_Complete_Pipeline_Stability.png)
 - [GitHub Actions Run History](https://github.com/IFTIAHMED01/juice-shop-test-automation/actions)
 
 ## Project documents
@@ -194,7 +243,7 @@ Non-blocking deprecation and configuration compatibility warnings were observed 
 
 ## Notes and limitations
 
-This project covers selected application features rather than the entire Juice Shop application. The two API defects were documented but not fixed or retested. Lighthouse results are observations from the recorded Codespaces environment and may vary on other systems. The five-request TTFB measurement is not a load or stress test.
+This project covers selected application features rather than the entire Juice Shop application. The two API defects were documented but not fixed or retested. Lighthouse results are observations from the recorded Codespaces and GitHub Actions environments and may vary across systems. Performance and accessibility thresholds are not enforced in CI. Keyboard navigation validation does not establish full accessibility compliance. The five-request TTFB measurement is not a load or stress test, and no maximum response time threshold is enforced. CI response measurements represent the local Docker environment rather than production network latency. The Docker application image uses the latest tag, which may introduce version differences between executions.
 
 ## Related project
 
