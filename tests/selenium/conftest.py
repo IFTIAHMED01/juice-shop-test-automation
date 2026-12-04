@@ -1,3 +1,4 @@
+import os
 import pytest
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -6,7 +7,10 @@ from selenium.webdriver.chrome.options import Options
 @pytest.fixture
 def driver():
     options = Options()
-    options.binary_location = "/home/codespace/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome"
+    if os.getenv("GITHUB_ACTIONS") == "true":
+      options.binary_location = "/usr/bin/google-chrome"
+    else:
+      options.binary_location = "/home/codespace/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome"
     options.add_argument("--headless=new")
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
