@@ -135,6 +135,13 @@ def test_login_with_invalid_credentials(driver):
         )
     )
 
+        # Wait for the dialog overlay to disappear
+    wait.until(
+        EC.invisibility_of_element_located(
+            (By.CSS_SELECTOR, ".cdk-overlay-backdrop-showing")
+        )
+    )
+
     # Click the login button
     login_button = wait.until(
         EC.element_to_be_clickable((By.ID, "loginButton"))
