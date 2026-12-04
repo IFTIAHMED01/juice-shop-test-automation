@@ -1,0 +1,40 @@
+name: Automated QA Testing
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  api-testing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install API testing dependencies
+        run: pip install pytest==9.2.0 requests==2.34.2
+
+      - name: Start OWASP Juice Shop
+        run: |
+          docker run -d --name juice-shop -p 3000:3000 bkimminich/juice-shop:latest
+
+      - name: Wait for application
+        run: |
+          timeout 180 bash -c 'until curl -fsS http://localhost:3000/api/Products > /dev/null; do sleep 5; done'
+
+      - name: Execute API tests
+        run: pytest tests/api/test_api.py -v
+
+      - name: Stop application
+        if: always()
+        run: docker rm -f juice-shop
