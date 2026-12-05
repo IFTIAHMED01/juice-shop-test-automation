@@ -1,0 +1,15 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.2, pytest-9.2.0, pluggy-1.7.0 -- /home/codespace/.python/current/bin/python3
+cachedir: .pytest_cache
+rootdir: /workspaces/juice-shop-test-automation
+configfile: pytest.ini
+plugins: platformdirs-4.14.0, anyio-4.15.1, playwright-0.10.0
+collecting ... collected 28 items / 23 deselected / 5 selected
+
+tests/api/test_api.py::test_get_products PASSED                          [ 20%]
+tests/api/test_api.py::test_successful_user_registration PASSED          [ 40%]
+tests/api/test_api.py::test_add_product_to_basket PASSED                 [ 60%]
+tests/selenium/test_juice_shop_selenium.py::test_homepage_loads_successfully PASSED [ 80%]
+tests/selenium/test_juice_shop_selenium.py::test_registration_and_login_workflow PASSED [100%]
+
+====================== 5 passed, 23 deselected in 59.56s =======================
