@@ -1,4 +1,37 @@
+
+# ==============================================================
+# OWASP Juice Shop - Automated Quality Assurance Pipeline
+# ==============================================================
+# Purpose:
+#   Automate functional, unit, database and non-functional testing
+#   using GitHub Actions and Docker-based test environments.
+#
+# Testing Coverage:
+#   API Testing             : 8 test cases
+#   Integration Testing     : 4 test cases
+#   SQL Database Testing    : 6 test cases
+#   Playwright Testing      : 5 test cases
+#   Selenium Testing        : 5 test cases
+#   Unit Testing            : 8 test cases
+#   Non-Functional Testing  : 5 test cases
+#
+# Total Coverage: 41 test cases across 7 testing categories
+#
+# Pipeline Architecture:
+#   Job 1: Automated Functional Testing
+#   Job 2: Automated Unit Testing
+#   Job 3: Automated Non-Functional Testing
+#
+# All three jobs execute independently and in parallel.
+# ==============================================================
+
 name: Automated QA Testing
+
+# --------------------------------------------------------------
+# Workflow Triggers
+# --------------------------------------------------------------
+# Execute automatically on pushes and pull requests to main.
+# Manual execution is also supported through GitHub Actions.
 
 on:
   push:
@@ -8,65 +41,139 @@ on:
   workflow_dispatch:
 
 jobs:
+
+  # ============================================================
+  # JOB 1: AUTOMATED FUNCTIONAL TESTING
+  # ============================================================
+  # Executes 28 automated test cases covering API, integration,
+  # SQL database validation, Playwright and Selenium testing.
+  #
+  # The application runs inside a Docker container, providing
+  # an isolated test environment for each workflow execution.
+  # ============================================================
+
   functional-testing:
     name: Automated Functional Testing
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     steps:
+
+      # Retrieve the QA automation repository.
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Configure the Python runtime.
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.14'
 
+      # Install version-pinned Python testing dependencies.
+      # SQLite3 is included in the Python standard library.
       - name: Install testing dependencies
         run: pip install pytest==9.2.0 requests==2.34.2 playwright==1.65.2 pytest-playwright==0.10.0 selenium==4.53.0
 
+      # Install Chromium and required system dependencies.
       - name: Install Playwright Chromium browser
         run: python -m playwright install --with-deps chromium
 
+      # Verify browser and driver availability for Selenium.
       - name: Verify Chrome and ChromeDriver
         run: |
           google-chrome --version
           chromedriver --version
 
+      # Launch OWASP Juice Shop inside a Docker container.
+      # The container name is also used by the database tests.
       - name: Start OWASP Juice Shop
         run: |
           docker run -d --name juice-shop -p 3000:3000 bkimminich/juice-shop:latest
 
+      # Wait until the application API becomes available.
+      # Fail the step if startup exceeds 180 seconds.
       - name: Wait for application
         run: |
           timeout 180 bash -c 'until curl -fsS http://localhost:3000/api/Products > /dev/null; do sleep 5; done'
 
+      # --------------------------------------------------------
+      # API Testing - 8 Test Cases
+      # --------------------------------------------------------
+      # Validate REST API endpoints, authentication, registration,
+      # product retrieval, search and basket operations.
       - name: Execute API tests
         run: pytest tests/api/test_api.py -v
 
+      # --------------------------------------------------------
+      # Integration Testing - 4 Test Cases
+      # --------------------------------------------------------
+      # Validate interactions between application components,
+      # payment card operations, checkout and order history.
       - name: Execute Integration tests
         run: pytest tests/integration -v
 
+      # --------------------------------------------------------
+      # SQL Database Testing - 6 Test Cases
+      # --------------------------------------------------------
+      # Validate backend data persistence and relational integrity
+      # using Python SQLite3 and SQL queries.
+      #
+      # Coverage:
+      #   DB-01: User registration persistence
+      #   DB-02: Product API-to-database consistency
+      #   DB-03: Basket data persistence
+      #   DB-04: Payment card persistence
+      #   DB-05: Duplicate email validation
+      #   DB-06: Relational data integrity
+      #
+      # Database tests inspect temporary, read-only copies of
+      # the SQLite database retrieved from the Docker container.
+      - name: Execute SQL database tests
+        run: pytest tests/database/test_database.py -v
+
+      # --------------------------------------------------------
+      # Playwright Functional Testing - 5 Test Cases
+      # --------------------------------------------------------
+      # Validate browser-based application functionality,
+      # navigation, product details and form validation.
       - name: Execute Playwright tests
         run: pytest tests/playwright/test_juice_shop_playwright.py -v
 
+      # --------------------------------------------------------
+      # Selenium Functional Testing - 5 Test Cases
+      # --------------------------------------------------------
+      # Validate end-to-end user workflows, including registration,
+      # authentication, product search and basket operations.
       - name: Execute Selenium tests
         run: pytest tests/selenium/test_juice_shop_selenium.py -v
 
+      # Remove the application container even if testing fails.
       - name: Stop application
         if: always()
         run: docker rm -f juice-shop
 
-        
+
+  # ============================================================
+  # JOB 2: AUTOMATED UNIT TESTING
+  # ============================================================
+  # Executes 8 TypeScript unit tests using Vitest.
+  #
+  # The application source code is checked out separately
+  # to enable direct testing of internal utility functions.
+  # ============================================================
+
   unit-testing:
     name: Automated Unit Testing
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     steps:
+
+      # Retrieve the QA automation repository.
       - name: Checkout QA repository
         uses: actions/checkout@v4
 
+      # Retrieve the application source code for unit testing.
       - name: Checkout Juice Shop source code
         uses: actions/checkout@v4
         with:
@@ -74,26 +181,47 @@ jobs:
           ref: master
           path: juice-shop-source
 
+      # Configure the Node.js runtime.
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24'
 
+      # Install application dependencies while avoiding
+      # unnecessary Cypress installation and lifecycle scripts.
       - name: Install application dependencies
         working-directory: juice-shop-source
         run: |
           CYPRESS_INSTALL_BINARY=0 npm install --ignore-scripts
 
+      # Copy the custom unit tests and Vitest configuration
+      # into the application source directory.
       - name: Copy unit tests and configuration
         run: |
           mkdir -p juice-shop-source/tests/unit
           cp tests/unit/utils.unit.test.ts juice-shop-source/tests/unit/
           cp vitest.config.ts juice-shop-source/
 
+      # Execute all 8 automated utility-function unit tests.
       - name: Execute Vitest unit tests
         working-directory: juice-shop-source
         run: npx vitest run tests/unit/utils.unit.test.ts
 
+
+  # ============================================================
+  # JOB 3: AUTOMATED NON-FUNCTIONAL TESTING
+  # ============================================================
+  # Executes 5 non-functional test cases covering:
+  #
+  #   NFT-01: Lighthouse performance assessment
+  #   NFT-02: Page loading performance metrics
+  #   NFT-03: Lighthouse accessibility assessment
+  #   NFT-04: Keyboard navigation and dropdown interaction
+  #   NFT-05: Server response time measurement
+  #
+  # Generates HTML reports, JSON reports, CSV summaries
+  # and screenshots, which are uploaded as CI artifacts.
+  # ============================================================
 
   non-functional-testing:
     name: Automated Non-Functional Testing
@@ -101,36 +229,48 @@ jobs:
     timeout-minutes: 15
 
     steps:
+
+      # Retrieve the QA automation repository.
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Configure Python for browser-based testing scripts.
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.14'
 
+      # Configure Node.js for Lighthouse execution.
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24'
 
+      # Install Playwright for keyboard and response time tests.
       - name: Install Playwright
         run: pip install playwright==1.65.2
 
+      # Install Chromium and required system dependencies.
       - name: Install Chromium browser
         run: python -m playwright install --with-deps chromium
 
+      # Install the version-pinned Lighthouse auditing tool.
       - name: Install Lighthouse
         run: npm install -g lighthouse@13.6.0
 
+      # Start an independent Docker-based application instance.
       - name: Start OWASP Juice Shop
         run: |
           docker run -d --name juice-shop -p 3000:3000 bkimminich/juice-shop:latest
 
+      # Wait until the application is ready for testing.
       - name: Wait for application
         run: |
           timeout 180 bash -c 'until curl -fsS http://localhost:3000/api/Products > /dev/null; do sleep 5; done'
 
+      # Prepare the CI evidence directory and remove historical
+      # generated outputs from the temporary runner workspace.
+      # This ensures that collected evidence is from the current run.
       - name: Prepare results directory
         run: |
           mkdir -p test-results/non-functional-ci
@@ -139,6 +279,14 @@ jobs:
           rm -f non_functional/nft05_response_results.json
           rm -f non_functional/nft05_response_summary.csv
 
+      # --------------------------------------------------------
+      # NFT-01, NFT-02 and NFT-03
+      # --------------------------------------------------------
+      # Measure performance, page loading metrics and accessibility.
+      # Generate HTML and JSON reports for further analysis.
+      #
+      # Lighthouse scores are recorded for assessment purposes.
+      # No minimum performance or accessibility score is enforced.
       - name: Execute Lighthouse performance and accessibility tests
         run: |
           lighthouse http://localhost:3000 \
@@ -149,18 +297,31 @@ jobs:
             --output=json \
             --output-path=test-results/non-functional-ci/lighthouse
 
+      # --------------------------------------------------------
+      # NFT-04: Keyboard Navigation
+      # --------------------------------------------------------
+      # Validate sequential keyboard focus and navigation.
       - name: Execute keyboard navigation test
         if: success() || failure()
         run: python non_functional/nft04_keyboard_test.py
 
+      # Validate keyboard-based dropdown interaction.
       - name: Execute keyboard dropdown test
         if: success() || failure()
         run: python non_functional/nft04_dropdown_test.py
 
+      # --------------------------------------------------------
+      # NFT-05: Server Response Time
+      # --------------------------------------------------------
+      # Collect repeated browser-based TTFB measurements.
+      # Validate successful HTTP responses and non-negative timing.
+      # No maximum response-time threshold is enforced.
       - name: Execute server response time test
         if: success() || failure()
         run: python non_functional/nft05_server_response_test.py
 
+      # Collect generated screenshots, JSON reports and CSV summaries.
+      # Continue evidence collection even if an earlier test fails.
       - name: Collect non-functional testing evidence
         if: always()
         run: |
@@ -170,6 +331,8 @@ jobs:
           cp non_functional/nft05_response_results.json test-results/non-functional-ci/ 2>/dev/null || true
           cp non_functional/nft05_response_summary.csv test-results/non-functional-ci/ 2>/dev/null || true
 
+      # Upload collected evidence as downloadable GitHub Actions
+      # artifacts for reporting, analysis and troubleshooting.
       - name: Upload non-functional testing evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -177,6 +340,7 @@ jobs:
           name: non-functional-test-results
           path: test-results/non-functional-ci/
 
+      # Remove the application container regardless of test outcome.
       - name: Stop application
         if: always()
         run: docker rm -f juice-shop

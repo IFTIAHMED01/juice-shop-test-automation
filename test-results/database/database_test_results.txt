@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.2, pytest-9.2.0, pluggy-1.7.0 -- /home/codespace/.python/current/bin/python3
+cachedir: .pytest_cache
+rootdir: /workspaces/juice-shop-test-automation
+configfile: pytest.ini
+plugins: platformdirs-4.14.0, anyio-4.15.1, playwright-0.10.0
+collecting ... collected 6 items
+
+tests/database/test_database.py::test_db01_user_registration_persistence PASSED [ 16%]
+tests/database/test_database.py::test_db02_product_api_database_consistency PASSED [ 33%]
+tests/database/test_database.py::test_db03_basket_data_persistence PASSED [ 50%]
+tests/database/test_database.py::test_db04_payment_card_persistence PASSED [ 66%]
+tests/database/test_database.py::test_db05_duplicate_email_validation PASSED [ 83%]
+tests/database/test_database.py::test_db06_relational_data_integrity PASSED [100%]
+
+============================== 6 passed in 0.82s ===============================

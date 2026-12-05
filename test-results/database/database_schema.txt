@@ -1,0 +1,115 @@
+
+============================================================
+TABLE: Users
+============================================================
+
+Columns:
+(0, 'id', 'INTEGER', 0, None, 1)
+(1, 'username', 'VARCHAR(255)', 0, "''", 0)
+(2, 'email', 'VARCHAR(255)', 0, None, 0)
+(3, 'password', 'VARCHAR(255)', 0, None, 0)
+(4, 'role', 'VARCHAR(255)', 0, "'customer'", 0)
+(5, 'deluxeToken', 'VARCHAR(255)', 0, "''", 0)
+(6, 'lastLoginIp', 'VARCHAR(255)', 0, "'0.0.0.0'", 0)
+(7, 'profileImage', 'VARCHAR(255)', 0, "'/assets/public/images/uploads/default.svg'", 0)
+(8, 'totpSecret', 'VARCHAR(255)', 0, "''", 0)
+(9, 'isActive', 'TINYINT(1)', 0, '1', 0)
+(10, 'createdAt', 'DATETIME', 1, None, 0)
+(11, 'updatedAt', 'DATETIME', 1, None, 0)
+(12, 'deletedAt', 'DATETIME', 0, None, 0)
+
+Foreign keys:
+No declared foreign keys
+
+Total records: 45
+
+============================================================
+TABLE: Products
+============================================================
+
+Columns:
+(0, 'id', 'INTEGER', 0, None, 1)
+(1, 'name', 'VARCHAR(255)', 0, None, 0)
+(2, 'description', 'VARCHAR(255)', 0, None, 0)
+(3, 'price', 'DECIMAL', 0, None, 0)
+(4, 'deluxePrice', 'DECIMAL', 0, None, 0)
+(5, 'image', 'VARCHAR(255)', 0, None, 0)
+(6, 'alternateImages', 'JSON', 0, None, 0)
+(7, 'createdAt', 'DATETIME', 1, None, 0)
+(8, 'updatedAt', 'DATETIME', 1, None, 0)
+(9, 'deletedAt', 'DATETIME', 0, None, 0)
+
+Foreign keys:
+No declared foreign keys
+
+Total records: 56
+
+============================================================
+TABLE: Baskets
+============================================================
+
+Columns:
+(0, 'id', 'INTEGER', 0, None, 1)
+(1, 'coupon', 'VARCHAR(255)', 0, None, 0)
+(2, 'UserId', 'INTEGER', 0, None, 0)
+(3, 'createdAt', 'DATETIME', 1, None, 0)
+(4, 'updatedAt', 'DATETIME', 1, None, 0)
+
+Foreign keys:
+(0, 0, 'Users', 'UserId', 'id', 'CASCADE', 'NO ACTION', 'NONE')
+
+Total records: 15
+
+============================================================
+TABLE: BasketItems
+============================================================
+
+Columns:
+(0, 'ProductId', 'INTEGER', 0, None, 0)
+(1, 'BasketId', 'INTEGER', 0, None, 0)
+(2, 'id', 'INTEGER', 0, None, 1)
+(3, 'quantity', 'INTEGER', 0, None, 0)
+(4, 'createdAt', 'DATETIME', 1, None, 0)
+(5, 'updatedAt', 'DATETIME', 1, None, 0)
+
+Foreign keys:
+(0, 0, 'Baskets', 'BasketId', 'id', 'CASCADE', 'CASCADE', 'NONE')
+(1, 0, 'Products', 'ProductId', 'id', 'CASCADE', 'CASCADE', 'NONE')
+
+Total records: 13
+
+============================================================
+TABLE: Cards
+============================================================
+
+Columns:
+(0, 'UserId', 'INTEGER', 0, None, 0)
+(1, 'id', 'INTEGER', 0, None, 1)
+(2, 'fullName', 'VARCHAR(255)', 0, None, 0)
+(3, 'cardNum', 'INTEGER', 0, None, 0)
+(4, 'expMonth', 'INTEGER', 0, None, 0)
+(5, 'expYear', 'INTEGER', 0, None, 0)
+(6, 'createdAt', 'DATETIME', 1, None, 0)
+(7, 'updatedAt', 'DATETIME', 1, None, 0)
+
+Foreign keys:
+(0, 0, 'Users', 'UserId', 'id', 'CASCADE', 'NO ACTION', 'NONE')
+
+Total records: 11
+
+============================================================
+TABLE: Quantities
+============================================================
+
+Columns:
+(0, 'ProductId', 'INTEGER', 0, None, 0)
+(1, 'id', 'INTEGER', 0, None, 1)
+(2, 'quantity', 'INTEGER', 0, None, 0)
+(3, 'limitPerUser', 'INTEGER', 0, 'NULL', 0)
+(4, 'createdAt', 'DATETIME', 1, None, 0)
+(5, 'updatedAt', 'DATETIME', 1, None, 0)
+
+Foreign keys:
+(0, 0, 'Products', 'ProductId', 'id', 'CASCADE', 'NO ACTION', 'NONE')
+
+Total records: 56
