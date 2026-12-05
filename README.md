@@ -4,7 +4,7 @@
 
 **Project type:** Individual QA test automation project
 
-An individual software quality assurance and test automation project covering selected functional and non-functional features of [OWASP Juice Shop](https://github.com/IFTIAHMED01/juice-shop).
+An individual software quality assurance and test automation project incorporating automated functional and non-functional testing, SQL database validation, smoke testing, regression testing and Jira defect management for selected features of [OWASP Juice Shop](https://github.com/IFTIAHMED01/juice-shop).
 
 This repository contains the test scripts, test documentation, execution results, defect records, and supporting evidence developed for the project. The OWASP Juice Shop application source code is maintained separately in the [original application repository](https://github.com/IFTIAHMED01/juice-shop).
 
@@ -22,13 +22,18 @@ This repository contains the test scripts, test documentation, execution results
 
 The project includes 36 automated functional and unit test cases (including six SQL database tests) and five documented non-functional test IDs, for a total of 41 documented cases across seven testing categories. NFT-01 and NFT-02 are two records from the same Lighthouse performance audit, so the five IDs represent four distinct non-functional checks.
 
+The existing automated tests are also organized into a five-case smoke suite and a 28-case Pytest regression suite. These suites reuse existing test cases and do not increase the total of 41 documented cases.
+
 ## Recorded results
 
 - **Original functional and unit execution:** 30/30 cases executed.
 - **SQL database enhancement:** 6/6 tests passed locally and the expanded CI workflow completed successfully (commit `5e6e3cc`).
 - **Original expected-behaviour outcome:** 28 passed and 2 failed (93.33%).
-- **Defects identified:** 2 registration-validation defects, both still open and not retested.
+- **Defects identified:** 2 registration-validation defects, both still open; no corrective fixes or fix-verification testing performed.
 - **Non-functional observations:** Lighthouse performance score 44/100; accessibility score 87/100; five browser requests returned HTTP 200 with an average TTFB of 25.24 ms.
+- **Smoke testing:** 5/5 automated tests passed in 59.56 seconds.
+- **Regression testing:** 28/28 automated tests passed in 136.68 seconds, with one non-blocking deprecation warning.
+- **Jira defect management:** Two existing API validation defects documented as KAN-4 and KAN-5 using a Kanban workflow.
 - **Code coverage:** Not measured.
 - **Load/stress testing:** Not performed. The response-time check used five sequential requests only.
 
@@ -36,8 +41,8 @@ The project includes 36 automated functional and unit test cases (including six 
 
 | Defect | Finding | Status |
 |---|---|---|
-| DEF-01 (API-05) | Registration accepted a malformed email address and returned HTTP 201. | Open; not retested |
-| DEF-02 (API-06) | Registration accepted a three-character password and returned HTTP 201. | Open; not retested |
+| DEF-01 (API-05) / KAN-4 | Registration accepted a malformed email address and returned HTTP 201. | Open; To Do in Jira |
+| DEF-02 (API-06) / KAN-5 | Registration accepted a three-character password and returned HTTP 201. | Open; To Do in Jira |
 
 The original API test assertions reported as passing did not enforce the expected rejection behaviour for these two cases. They are therefore counted as functional failures in the project’s expected-behaviour results.
 
@@ -45,11 +50,17 @@ The original API test assertions reported as passing did not enforce the expecte
 
 The recorded test environment was GitHub Codespaces (Linux), using OWASP Juice Shop v20.4.0-SNAPSHOT, Node.js 24.22.2, npm 11.19.1, Python 3.14.2, pytest 9.2.0, Requests 2.34.2, Vitest 5.1.1, Selenium 4.53.0, Playwright 1.65.2, Chromium 159.0.8154.6, and Lighthouse 13.6.0. The Selenium run recorded Google Chrome 158.0.8127.36.
 
+Additional QA practices and tools include Pytest markers for selective test execution and Jira for manual defect reporting, prioritization and Kanban-based defect tracking.
+
 ## Repository contents
 
-- `tests/` — unit, API, integration, SQL database, Selenium, and Playwright test scripts.
+- `tests/` — unit, API, integration, SQL database, Selenium and Playwright test scripts, together with smoke and regression test case documentation.
+- `conftest.py` — centralized Pytest smoke and regression test categorization.
+- `tests/smoke/` — smoke testing test case documentation.
+- `tests/regression/` — regression testing test case documentation.
+- `evidence/jira/` — Jira Kanban board and individual defect reporting screenshots.
 - `scripts/inspect_database.py` — SQLite schema and foreign key inspection.
-- `pytest.ini` — redirects temporary Playwright artifacts to `.pytest_cache/playwright-artifacts` to protect permanent test evidence.
+- `pytest.ini` — registers smoke and regression markers and redirects temporary Playwright artifacts to `.pytest_cache/playwright-artifacts` to protect permanent test evidence.
 - `non_functional/` — non-functional test scripts.
 - `test-results/` — execution summaries and result records.
 - `evidence/` — screenshots, reports, and supporting test evidence.
@@ -149,6 +160,125 @@ The database suite defaults to container `juice-shop` and `http://localhost:3000
 - [Database schema log](test-results/database/database_schema.txt)
 
 Only schema metadata and test results are retained; database copies are temporary and must not be committed. Tests create synthetic records in the disposable application instance. The copied database is not a transactional backup and may not capture concurrent writes or uncheckpointed WAL data. The integrity check is limited to the five selected non-null foreign key relationships; it does not establish complete database integrity, transaction isolation, or security compliance.
+
+## Smoke and regression testing
+
+A centralized Pytest marker-based test categorization mechanism was implemented using `conftest.py` and `pytest.ini`. Existing automated tests are categorized during collection without duplicating test scripts or modifying their original test logic.
+
+### Smoke testing
+
+The smoke suite validates essential application functionality through five selected API and Selenium tests.
+
+| ID | Test scenario | Tool | Result |
+|---|---|---|---|
+| SM-01 | Product retrieval | API / Pytest | Passed |
+| SM-02 | Successful user registration | API / Pytest | Passed |
+| SM-03 | Add product to basket | API / Pytest | Passed |
+| SM-04 | Homepage loading | Selenium | Passed |
+| SM-05 | Registration and login workflow | Selenium | Passed |
+
+| Execution metric | Result |
+|---|---|
+| Selected tests | 5 |
+| Passed | 5 |
+| Failed | 0 |
+| Deselected | 23 |
+| Script pass rate | 100% |
+| Execution duration | 59.56 seconds |
+
+### Regression testing
+
+The regression suite includes all 28 existing Pytest-based automated tests covering API, integration, SQL database and browser automation.
+
+| Testing category | Executed | Scripts passed |
+|---|---:|---:|
+| API testing | 8 | 8 |
+| Integration testing | 4 | 4 |
+| SQL database testing | 6 | 6 |
+| Selenium testing | 5 | 5 |
+| Playwright testing | 5 | 5 |
+| **Total** | **28** | **28** |
+
+| Execution metric | Result |
+|---|---|
+| Tests executed | 28 |
+| Scripts passed | 28 |
+| Script failures | 0 |
+| Script pass rate | 100% |
+| Execution duration | 136.68 seconds |
+| Warnings | 1 non-blocking Pytest deprecation warning |
+
+The regression execution establishes a reusable regression baseline. The five smoke tests form a subset of the 28 regression tests. The eight Vitest unit tests and five documented non-functional test IDs are executed separately.
+
+The two known registration-validation defects remain unresolved. Their existing API scripts pass because their assertions do not enforce the expected rejection behaviour. Successful script execution therefore does not establish that all application requirements have been satisfied.
+
+### Selective test execution
+
+Run from the QA repository root with the Juice Shop Docker container running, Python test dependencies installed and the required browser binaries and system dependencies available.
+
+```bash
+# Install Chromium and required system dependencies
+python3 -m playwright install chromium
+python3 -m playwright install-deps chromium
+
+# Collect smoke tests
+python3 -m pytest tests/ -m smoke --collect-only -q
+
+# Execute smoke tests
+python3 -m pytest tests/ -m smoke -v
+
+# Collect regression tests
+python3 -m pytest tests/ -m regression --collect-only -q
+
+# Execute regression tests
+python3 -m pytest tests/ -m regression -v
+```
+
+The existing three-job GitHub Actions workflow completed successfully following the smoke and regression enhancements. Dedicated marker-filtered smoke and regression CI gates have not been implemented; the existing CI workflow continues to execute the underlying automated tests by testing category.
+
+### Smoke and regression evidence
+
+- [Smoke test case documentation](tests/smoke/Smoke_Testing_Test_Cases.docx)
+- [Smoke test execution screenshot](evidence/smoke/SM_01_Smoke_Test_Execution.png)
+- [Smoke test execution log](test-results/smoke/smoke_test_results.txt)
+- [Regression test case documentation](tests/regression/Regression_Testing_Test_Cases.docx)
+- [Regression test execution screenshot](evidence/regression/RG_01_Regression_Test_Execution.png)
+- [Regression test execution log](test-results/regression/regression_test_results.txt)
+
+## Jira defect management
+
+Jira was configured to demonstrate practical software defect reporting and tracking using a Kanban-based workflow.
+
+### Jira configuration
+
+| Configuration | Details |
+|---|---|
+| Space | OWASP Juice Shop - Software Quality Assurance |
+| Space key | KAN |
+| Management tool | Atlassian Jira |
+| Workflow | Kanban |
+| Work item type | Bug |
+| Defects documented | 2 |
+| Workflow statuses | To Do, In Progress, In Review, Done |
+
+### Jira defect register
+
+| Jira ID | Original defect | Description | Status |
+|---|---|---|---|
+| KAN-4 | DEF-01 / API-05 | User registration API accepts invalid email addresses | To Do |
+| KAN-5 | DEF-02 / API-06 | User registration API accepts passwords below the minimum length | To Do |
+
+The defect reports include the test environment, reproduction steps, expected and actual results, impact, proposed severity and automated test references.
+
+Severity classifications are provisional. Both defects remain open because no corrective application changes or fix-verification testing have been performed.
+
+Jira is used for manual defect management. Automated Jira issue creation, synchronization and CI integration are outside the current project scope.
+
+### Jira evidence
+
+- [Jira Kanban defect tracking board](evidence/jira/JIRA_01_Defect_Tracking_Board.png)
+- [Invalid email defect - KAN-4](evidence/jira/JIRA_02_Invalid_Email_Defect_KAN-4.png)
+- [Short password defect - KAN-5](evidence/jira/JIRA_03_Short_Password_Defect_KAN-5.png)
 
 ## Continuous Integration (CI)
 
@@ -306,11 +436,13 @@ Lighthouse performance and accessibility audits are measurement-based and do not
 - [Test Plan](TestPlan.pdf)
 - [Final QA Report](FinalReport.pdf)
 
-The PDF documents describe the earlier project and CI baseline; the database enhancement is documented in this README and its linked evidence pending PDF updates.
+The PDF documents cover the original project, CI implementation and SQL database testing enhancement. Smoke testing, regression testing and Jira defect management are documented in this README and their linked test case documents and evidence. Corresponding PDF updates remain pending.
 
 ## Notes and limitations
 
-This project covers selected application features rather than the entire Juice Shop application. The two API defects were documented but not fixed or retested. Lighthouse results are observations from the recorded Codespaces and GitHub Actions environments and may vary across systems. Performance and accessibility thresholds are not enforced in CI. Keyboard navigation validation does not establish full accessibility compliance. The five-request TTFB measurement is not a load or stress test, and no maximum response time threshold is enforced. CI response measurements represent the local Docker environment rather than production network latency. The Docker application image uses the latest tag, which may introduce version differences between executions.
+This project covers selected application features rather than the entire Juice Shop application. The two API defects were documented and recorded in Jira but have not been fixed or subjected to fix-verification testing. Lighthouse results are observations from the recorded Codespaces and GitHub Actions environments and may vary across systems. Performance and accessibility thresholds are not enforced in CI. Keyboard navigation validation does not establish full accessibility compliance. The five-request TTFB measurement is not a load or stress test, and no maximum response time threshold is enforced. CI response measurements represent the local Docker environment rather than production network latency. The Docker application image uses the latest tag, which may introduce version differences between executions.
+
+The regression execution recorded one non-blocking PytestRemovedIn10Warning relating to session-scoped fixture compatibility. This should be investigated before upgrading to Pytest 10. Smoke and regression testing reuse existing automated tests and do not increase unique test coverage. Jira defect tracking is manual and is not integrated with GitHub Actions.
 
 ## Related project
 
