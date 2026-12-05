@@ -17,14 +17,16 @@ This repository contains the test scripts, test documentation, execution results
 | Integration testing | Python, pytest, Requests | 4 |
 | Browser automation | Selenium, pytest | 5 |
 | Browser automation | Playwright, pytest | 5 |
+| SQL database testing | Python, pytest, Requests, SQLite3, SQL, Docker | 6 |
 | Non-functional testing | Lighthouse, Python, Playwright, manual keyboard checks | 5 documented test IDs |
 
-The project includes 30 functional test cases and five documented non-functional test IDs. NFT-01 and NFT-02 are two records from the same Lighthouse performance audit, so the five IDs represent four distinct non-functional checks.
+The project includes 36 automated functional and unit test cases (including six SQL database tests) and five documented non-functional test IDs, for a total of 41 documented cases across seven testing categories. NFT-01 and NFT-02 are two records from the same Lighthouse performance audit, so the five IDs represent four distinct non-functional checks.
 
 ## Recorded results
 
-- **Functional execution:** 30/30 cases executed.
-- **Expected-behaviour outcome:** 28 passed and 2 failed (93.33%).
+- **Original functional and unit execution:** 30/30 cases executed.
+- **SQL database enhancement:** 6/6 tests passed locally and the expanded CI workflow completed successfully (commit `5e6e3cc`).
+- **Original expected-behaviour outcome:** 28 passed and 2 failed (93.33%).
 - **Defects identified:** 2 registration-validation defects, both still open and not retested.
 - **Non-functional observations:** Lighthouse performance score 44/100; accessibility score 87/100; five browser requests returned HTTP 200 with an average TTFB of 25.24 ms.
 - **Code coverage:** Not measured.
@@ -45,7 +47,9 @@ The recorded test environment was GitHub Codespaces (Linux), using OWASP Juice S
 
 ## Repository contents
 
-- `tests/` — unit, API, integration, Selenium, and Playwright test scripts.
+- `tests/` — unit, API, integration, SQL database, Selenium, and Playwright test scripts.
+- `scripts/inspect_database.py` — SQLite schema and foreign key inspection.
+- `pytest.ini` — redirects temporary Playwright artifacts to `.pytest_cache/playwright-artifacts` to protect permanent test evidence.
 - `non_functional/` — non-functional test scripts.
 - `test-results/` — execution summaries and result records.
 - `evidence/` — screenshots, reports, and supporting test evidence.
@@ -108,9 +112,47 @@ python non_functional/nft05_server_response_test.py
 
 Some checks require browser interaction or a manual Lighthouse audit; see the test plan and result records for their individual procedures. Use test accounts and generated test data only. Do not commit real passwords, tokens, `.env` files, or other secrets.
 
+## SQL database testing
+
+Six automated tests validate selected application data using Python, pytest, Requests and SQLite3. API operations create synthetic test data, and SQL queries verify the resulting database records. The tests copy the SQLite database from the running Docker container into temporary storage and open the copy in read-only mode.
+
+| ID | Test case | Validation | Local result |
+|---|---|---|---|
+| DB-01 | User registration persistence | User ID, email, role and active status | Passed |
+| DB-02 | Product API-to-database consistency | Product IDs, names and prices | Passed |
+| DB-03 | Basket data persistence | Basket ownership, product relationship and quantity | Passed |
+| DB-04 | Payment card persistence | Card ownership, cardholder name and expiry fields | Passed |
+| DB-05 | Duplicate email validation | Client error response and one persisted user record | Passed |
+| DB-06 | Relational data integrity | Five non-null foreign key relationships checked for orphan records | Passed |
+
+The schema inspection covers Users, Products, Baskets, BasketItems, Cards and Quantities. SQL techniques include parameterized SELECT queries, COUNT, INNER JOIN, LEFT JOIN and PRAGMA schema inspection.
+
+### Database test execution
+
+Run from the QA repository root with Docker running and port 3000 available. If the `juice-shop` container is already running, skip the Docker startup command.
+
+```bash
+docker run -d --name juice-shop -p 3000:3000 bkimminich/juice-shop:latest
+timeout 180 bash -c 'until curl -fsS http://localhost:3000/api/Products > /dev/null; do sleep 5; done'
+python3 -m pip install pytest==9.2.0 requests==2.34.2 pytest-playwright==0.10.0 playwright==1.65.2
+python3 scripts/inspect_database.py
+python3 -m pytest tests/database/test_database.py -v
+```
+
+The database suite defaults to container `juice-shop` and `http://localhost:3000`; its container name and base URL can be configured using `JUICE_SHOP_CONTAINER` and `BASE_URL`. The database path is `/juice-shop/data/juiceshop.sqlite` inside the container. The repository's pytest configuration redirects temporary Playwright output away from the permanent `test-results/` directory. Keep this configuration when running tests.
+
+### Database evidence
+
+- [Database test execution screenshot](evidence/database/DB_01_Complete_Database_Test_Execution.png)
+- [Database schema inspection screenshot](evidence/database/DB_02_Database_Schema_Inspection.png)
+- [Database execution log](test-results/database/database_test_results.txt)
+- [Database schema log](test-results/database/database_schema.txt)
+
+Only schema metadata and test results are retained; database copies are temporary and must not be committed. Tests create synthetic records in the disposable application instance. The copied database is not a transactional backup and may not capture concurrent writes or uncheckpointed WAL data. The integrity check is limited to the five selected non-null foreign key relationships; it does not establish complete database integrity, transaction isolation, or security compliance.
+
 ## Continuous Integration (CI)
 
-GitHub Actions has been implemented to automate API, integration, Playwright, Selenium, unit and non-functional testing through a CI pipeline.
+GitHub Actions has been implemented to automate API, integration, SQL database, Playwright, Selenium, unit and non-functional testing through a CI pipeline.
 
 The workflow consists of three independent parallel jobs.
 
@@ -124,6 +166,7 @@ The workflow consists of three independent parallel jobs.
 - Verifies application readiness.
 - Executes 8 automated API tests using Pytest.
 - Executes 4 automated integration tests using Pytest.
+- Executes 6 automated SQL database tests using Pytest and SQLite3.
 - Executes 5 automated Playwright tests using Chromium.
 - Executes 5 automated Selenium tests using Google Chrome.
 - Stops and removes the Docker container after testing.
@@ -153,7 +196,7 @@ The workflow consists of three independent parallel jobs.
 
 The workflow is triggered automatically on pushes and pull requests to the main branch and can also be triggered manually.
 
-### CI Execution Results
+### Historical CI Execution Results — Run #16, Attempt #1
 
 | Metric | Result |
 |---|---|
@@ -192,6 +235,25 @@ Selenium browser configuration was adapted to support both GitHub Codespaces and
 Two consecutive successful executions of the complete three-job CI pipeline were completed in Run #16, Attempts #1 and #2.
 
 Non-blocking deprecation and configuration compatibility warnings were observed during CI execution.
+
+### Database-integrated CI execution
+
+The expanded three-job workflow completed successfully after the SQL database enhancement was pushed in commit [`5e6e3cc`](https://github.com/IFTIAHMED01/juice-shop-test-automation/commit/5e6e3cc).
+
+| Testing category | Automated cases |
+|---|---:|
+| API | 8 |
+| Integration | 4 |
+| SQL database | 6 |
+| Playwright | 5 |
+| Selenium | 5 |
+| Unit | 8 |
+| Total functional and unit scripts | 36 |
+| Documented non-functional IDs | 5 |
+| Overall documented cases | 41 |
+| Pipeline status | Successful |
+
+The SQL suite executes within the functional testing job after integration testing and before browser automation. All three independent CI jobs remain in place. Successful script execution does not imply that the two documented registration defects have been resolved. Historical timings and Lighthouse measurements below refer to Run #16, not the database-integrated run.
 
 ### Non-Functional CI Execution Results
 
@@ -234,12 +296,17 @@ Lighthouse performance and accessibility audits are measurement-based and do not
 - [CI Non-Functional Execution Log](test-results/ci/CI_NonFunctional_Execution_Log.zip)
 - [CI Non-Functional Test Results](test-results/ci/CI_NonFunctional_Test_Results.zip)
 - [Complete Pipeline Stability Evidence](evidence/ci/CI_19_Complete_Pipeline_Stability.png)
+- [Database-integrated workflow success](evidence/ci/CI_20_Database_Integrated_Workflow_Success.png)
+- [SQL database CI execution screenshot](evidence/ci/CI_21_Database_Test_Execution.png)
+- [Database CI execution log](test-results/ci/CI_Database_Execution_Log.zip)
 - [GitHub Actions Run History](https://github.com/IFTIAHMED01/juice-shop-test-automation/actions)
 
 ## Project documents
 
 - [Test Plan](TestPlan.pdf)
 - [Final QA Report](FinalReport.pdf)
+
+The PDF documents describe the earlier project and CI baseline; the database enhancement is documented in this README and its linked evidence pending PDF updates.
 
 ## Notes and limitations
 
