@@ -274,6 +274,14 @@ Severity classifications are provisional. Both defects remain open because no co
 
 Jira is used for manual defect management. Automated Jira issue creation, synchronization and CI integration are outside the current project scope.
 
+### Jira project and defect links
+
+- [OWASP Juice Shop - Jira Kanban Board](https://iftiahmed.atlassian.net/jira/software/projects/KAN/boards/2)
+- [KAN-4 - Invalid email validation defect](https://iftiahmed.atlassian.net/browse/KAN-4)
+- [KAN-5 - Short password validation defect](https://iftiahmed.atlassian.net/browse/KAN-5)
+
+Direct Jira access may require authentication and project permissions. Supporting screenshots are publicly available in the evidence section below.
+
 ### Jira evidence
 
 - [Jira Kanban defect tracking board](evidence/jira/JIRA_01_Defect_Tracking_Board.png)
