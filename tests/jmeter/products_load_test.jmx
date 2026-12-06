@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+    Project: OWASP Juice Shop - Software Quality Assurance
+    Author: Ifti Ahmed
+    Testing Category: Non-Functional Testing - API Load Testing
+    Tool: Apache JMeter 5.6.3
+    Environment: GitHub Codespaces and Docker
+
+    PURPOSE:
+    Evaluate the performance and reliability of the Products REST API
+    under different simulated user loads.
+
+    APPLICATION UNDER TEST:
+    OWASP Juice Shop
+    Endpoint: http://localhost:3000/api/Products
+    HTTP Method: GET
+
+    TEST SCENARIOS:
+    LT-01: Baseline Load
+        Users: 1
+        Ramp-up: 1 second
+        Iterations per user: 10
+        Total requests: 10
+
+    LT-02: Moderate Load
+        Users: 20
+        Ramp-up: 5 seconds
+        Iterations per user: 10
+        Total requests: 200
+
+    LT-03: Higher Load
+        Users: 50
+        Ramp-up: 10 seconds
+        Iterations per user: 10
+        Total requests: 500
+
+    PERFORMANCE METRICS:
+        - Average response time
+        - Minimum response time
+        - Maximum response time
+        - 95th percentile response time
+        - Throughput (requests per second)
+        - Error rate (percentage)
+
+    ACCEPTANCE CRITERIA:
+        - All requests return HTTP status code 200.
+        - Response bodies contain the API success status.
+        - All configured requests are executed.
+        - Error rate is 0%.
+
+    Response time and throughput are recorded for comparative
+    analysis. No formal performance SLA is imposed.
+
+    DESIGN APPROACH:
+    A single parameterized test plan supports all three scenarios.
+    User count, ramp-up duration and iteration count are supplied
+    through JMeter command-line properties.
+
+    LIMITATIONS:
+    Testing is performed against a local Docker container.
+    Results do not represent production performance or capacity.
+    Virtual users are started gradually during the ramp-up period.
+    This does not guarantee sustained simultaneous concurrency.
+-->
+
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+
+  <hashTree>
+
+    <!-- =====================================================
+         SECTION 1: TEST PLAN CONFIGURATION
+
+         Defines the overall test plan and its execution settings.
+         Functional mode is disabled because this test focuses
+         on performance measurement rather than detailed
+         functional response recording.
+         ===================================================== -->
+
+    <TestPlan guiclass="TestPlanGui"
+              testclass="TestPlan"
+              testname="OWASP Juice Shop - API Load Testing"
+              enabled="true">
+
+      <stringProp name="TestPlan.comments">Parameterized load testing of the Products REST API covering baseline, moderate and higher load scenarios.</stringProp>
+
+      <boolProp name="TestPlan.functional_mode">false</boolProp>
+      <boolProp name="TestPlan.serialize_threadgroups">false</boolProp>
+
+      <!-- Container for optional user-defined variables. -->
+      <elementProp name="TestPlan.user_defined_variables"
+                   elementType="Arguments"
+                   guiclass="ArgumentsPanel"
+                   testclass="Arguments"
+                   testname="User Defined Variables"
+                   enabled="true">
+
+        <collectionProp name="Arguments.arguments"/>
+
+      </elementProp>
+
+    </TestPlan>
+
+    <hashTree>
+
+      <!-- ===================================================
+           SECTION 2: THREAD GROUP CONFIGURATION
+
+           A JMeter thread represents a simulated virtual user.
+
+           The number of users, ramp-up duration and loop count
+           are configurable using command-line properties:
+
+           -Jusers   : Number of virtual users
+           -Jrampup  : Time to start all users, in seconds
+           -Jloops   : Number of requests per user
+
+           Default configuration:
+           1 user, 1-second ramp-up and 10 iterations.
+           =================================================== -->
+
+      <ThreadGroup guiclass="ThreadGroupGui"
+                   testclass="ThreadGroup"
+                   testname="Products API Load Test"
+                   enabled="true">
+
+        <!-- Continue executing remaining requests if one fails.
+             This allows the complete error rate to be measured. -->
+
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+
+        <!-- Loop Controller:
+             Determines how many times each virtual user
+             executes the HTTP request. -->
+
+        <elementProp name="ThreadGroup.main_controller"
+                     elementType="LoopController"
+                     guiclass="LoopControlPanel"
+                     testclass="LoopController"
+                     testname="Loop Controller"
+                     enabled="true">
+
+          <!-- Disable infinite execution. -->
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+
+          <!-- Read the loop count from a command-line property.
+               Use 10 iterations if no property is supplied. -->
+
+          <stringProp name="LoopController.loops">${__P(loops,10)}</stringProp>
+
+        </elementProp>
+
+        <!-- Number of simulated virtual users. -->
+        <stringProp name="ThreadGroup.num_threads">${__P(users,1)}</stringProp>
+
+        <!-- Duration over which virtual users are started. -->
+        <stringProp name="ThreadGroup.ramp_time">${__P(rampup,1)}</stringProp>
+
+        <!-- Disable time-based scheduling.
+             Execution ends after all configured loops finish. -->
+
+        <boolProp name="ThreadGroup.scheduler">false</boolProp>
+
+        <!-- Preserve virtual user identity across iterations. -->
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+
+      </ThreadGroup>
+
+      <hashTree>
+
+        <!-- =================================================
+             SECTION 3: HTTP REQUEST SAMPLER
+
+             Sends HTTP GET requests to the Products REST API
+             hosted inside the local Juice Shop Docker container.
+
+             This endpoint is selected because it represents
+             product retrieval, an essential application feature.
+
+             The request is read-only and does not modify
+             application or database records.
+             ================================================= -->
+
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui"
+                          testclass="HTTPSamplerProxy"
+                          testname="GET Products API"
+                          enabled="true">
+
+          <!-- No request parameters or body are required. -->
+
+          <elementProp name="HTTPsampler.Arguments"
+                       elementType="Arguments">
+
+            <collectionProp name="Arguments.arguments"/>
+
+          </elementProp>
+
+          <!-- Target application configuration. -->
+
+          <stringProp name="HTTPSampler.domain">localhost</stringProp>
+          <stringProp name="HTTPSampler.port">3000</stringProp>
+          <stringProp name="HTTPSampler.protocol">http</stringProp>
+          <stringProp name="HTTPSampler.path">/api/Products</stringProp>
+          <stringProp name="HTTPSampler.method">GET</stringProp>
+
+          <!-- Disable redirect handling so that unexpected
+               redirects are not mistaken for valid responses. -->
+
+          <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+          <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+
+          <!-- Enable persistent HTTP connections where supported
+               to reduce repeated connection overhead. -->
+
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+
+          <!-- Connection timeout: 5000 milliseconds (5 seconds).
+               Response timeout: 10000 milliseconds (10 seconds).
+
+               These are request execution safeguards,
+               not formal performance acceptance thresholds. -->
+
+          <stringProp name="HTTPSampler.connect_timeout">5000</stringProp>
+          <stringProp name="HTTPSampler.response_timeout">10000</stringProp>
+
+        </HTTPSamplerProxy>
+
+        <hashTree>
+
+          <!-- ===============================================
+               SECTION 4: HTTP STATUS CODE VALIDATION
+
+               Verify that each API request returns HTTP 200.
+
+               Assertion type 8 represents exact equality.
+               Any response code other than 200 causes the
+               assertion to fail and the sample to be marked
+               unsuccessful.
+               =============================================== -->
+
+          <ResponseAssertion guiclass="AssertionGui"
+                             testclass="ResponseAssertion"
+                             testname="Validate HTTP 200"
+                             enabled="true">
+
+            <collectionProp name="Asserion.test_strings">
+              <stringProp name="200">200</stringProp>
+            </collectionProp>
+
+            <!-- Inspect the HTTP response status code. -->
+
+            <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+
+            <!-- Do not override an existing sample failure. -->
+
+            <boolProp name="Assertion.assume_success">false</boolProp>
+
+            <!-- Exact equality comparison. -->
+
+            <intProp name="Assertion.test_type">8</intProp>
+
+          </ResponseAssertion>
+
+          <hashTree/>
+
+          <!-- ===============================================
+               SECTION 5: API RESPONSE BODY VALIDATION
+
+               HTTP 200 alone does not guarantee that an API
+               returned the expected application-level result.
+
+               This assertion checks that the response body
+               contains the expected JSON success status:
+
+                   "status": "success"
+
+               The regular expression permits optional
+               whitespace around the colon.
+
+               Assertion type 2 represents a regular expression
+               contains comparison.
+
+               This is a lightweight response validation,
+               not complete JSON schema or product data testing.
+               =============================================== -->
+
+          <ResponseAssertion guiclass="AssertionGui"
+                             testclass="ResponseAssertion"
+                             testname="Validate API Success Response"
+                             enabled="true">
+
+            <collectionProp name="Asserion.test_strings">
+
+              <stringProp name="success">"status"\s*:\s*"success"</stringProp>
+
+            </collectionProp>
+
+            <!-- Inspect the response body. -->
+
+            <stringProp name="Assertion.test_field">Assertion.response_data</stringProp>
+
+            <!-- Preserve any existing request failure. -->
+
+            <boolProp name="Assertion.assume_success">false</boolProp>
+
+            <!-- Regular expression contains comparison. -->
+
+            <intProp name="Assertion.test_type">2</intProp>
+
+          </ResponseAssertion>
+
+          <hashTree/>
+
+        </hashTree>
+
+      </hashTree>
+
+    </hashTree>
+
+  </hashTree>
+
+</jmeterTestPlan>

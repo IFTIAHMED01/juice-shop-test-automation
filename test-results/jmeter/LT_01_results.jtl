@@ -1,0 +1,11 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1796525430895,70,GET Products API,200,OK,Products API Load Test 1-1,text,true,,26804,132,1,1,http://localhost:3000/api/Products,66,0,23
+1796525430973,29,GET Products API,200,OK,Products API Load Test 1-1,text,true,,26804,132,1,1,http://localhost:3000/api/Products,29,0,0
+1796525431006,38,GET Products API,200,OK,Products API Load Test 1-1,text,true,,26804,132,1,1,http://localhost:3000/api/Products,38,0,0
+1796525431047,43,GET Products API,200,OK,Products API Load Test 1-1,text,true,,26804,132,1,1,http://localhost:3000/api/Products,43,0,0
+1796525431093,78,GET Products API,200,OK,Products API Load Test 1-1,text,true,,26804,132,1,1,http://localhost:3000/api/Products,78,0,0
+1796525431172,24,GET Products API,200,OK,Products API Load Test 1-1,text,true,,26804,132,1,1,http://localhost:3000/api/Products,24,0,0
+1796525431197,24,GET Products API,200,OK,Products API Load Test 1-1,text,true,,26804,132,1,1,http://localhost:3000/api/Products,24,0,0
+1796525431222,36,GET Products API,200,OK,Products API Load Test 1-1,text,true,,26804,132,1,1,http://localhost:3000/api/Products,35,0,0
+1796525431259,26,GET Products API,200,OK,Products API Load Test 1-1,text,true,,26804,132,1,1,http://localhost:3000/api/Products,26,0,0
+1796525431286,20,GET Products API,200,OK,Products API Load Test 1-1,text,true,,26804,132,1,1,http://localhost:3000/api/Products,20,0,0
