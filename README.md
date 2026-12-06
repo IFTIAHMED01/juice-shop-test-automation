@@ -4,7 +4,7 @@
 
 **Project type:** Individual QA test automation project
 
-An individual software quality assurance and test automation project incorporating automated functional and non-functional testing, SQL database validation, smoke testing, regression testing and Jira defect management for selected features of [OWASP Juice Shop](https://github.com/IFTIAHMED01/juice-shop).
+An individual software quality assurance and test automation project incorporating automated functional and non-functional testing, SQL database validation, smoke testing, regression testing, Apache JMeter load testing and Jira defect management for selected features of [OWASP Juice Shop](https://github.com/IFTIAHMED01/juice-shop).
 
 This repository contains the test scripts, test documentation, execution results, defect records, and supporting evidence developed for the project. The OWASP Juice Shop application source code is maintained separately in the [original application repository](https://github.com/IFTIAHMED01/juice-shop).
 
@@ -18,11 +18,11 @@ This repository contains the test scripts, test documentation, execution results
 | Browser automation | Selenium, pytest | 5 |
 | Browser automation | Playwright, pytest | 5 |
 | SQL database testing | Python, pytest, Requests, SQLite3, SQL, Docker | 6 |
-| Non-functional testing | Lighthouse, Python, Playwright, manual keyboard checks | 5 documented test IDs |
+| Non-functional testing | Lighthouse, Python, Playwright, Apache JMeter, manual keyboard checks | 8 documented test IDs |
 
-The project includes 36 automated functional and unit test cases (including six SQL database tests) and five documented non-functional test IDs, for a total of 41 documented cases across seven testing categories. NFT-01 and NFT-02 are two records from the same Lighthouse performance audit, so the five IDs represent four distinct non-functional checks.
+The project includes 36 automated functional and unit test cases (including six SQL database tests) and eight documented non-functional test IDs, for a total of 44 documented cases across seven testing categories. The non-functional scope includes five original test IDs and three Apache JMeter load testing scenarios. NFT-01 and NFT-02 are two records from the same Lighthouse performance audit.
 
-The existing automated tests are also organized into a five-case smoke suite and a 28-case Pytest regression suite. These suites reuse existing test cases and do not increase the total of 41 documented cases.
+The existing automated tests are also organized into a five-case smoke suite and a 28-case Pytest regression suite. These suites reuse existing test cases and do not increase the total of 44 documented cases.
 
 ## Recorded results
 
@@ -35,7 +35,8 @@ The existing automated tests are also organized into a five-case smoke suite and
 - **Regression testing:** 28/28 automated tests passed in 136.68 seconds, with one non-blocking deprecation warning.
 - **Jira defect management:** Two existing API validation defects documented as KAN-4 and KAN-5 using a Kanban workflow.
 - **Code coverage:** Not measured.
-- **Load/stress testing:** Not performed. The response-time check used five sequential requests only.
+- **Apache JMeter load testing:** Three scenarios passed in both Codespaces and GitHub Actions, with 710/710 successful HTTP requests and a 0% error rate in each environment.
+- **Stress and endurance testing:** Not performed.
 
 ### Defects identified
 
@@ -50,7 +51,7 @@ The original API test assertions reported as passing did not enforce the expecte
 
 The recorded test environment was GitHub Codespaces (Linux), using OWASP Juice Shop v20.4.0-SNAPSHOT, Node.js 24.22.2, npm 11.19.1, Python 3.14.2, pytest 9.2.0, Requests 2.34.2, Vitest 5.1.1, Selenium 4.53.0, Playwright 1.65.2, Chromium 159.0.8154.6, and Lighthouse 13.6.0. The Selenium run recorded Google Chrome 158.0.8127.36.
 
-Additional QA practices and tools include Pytest markers for selective test execution and Jira for manual defect reporting, prioritization and Kanban-based defect tracking.
+Additional QA practices and tools include Pytest markers for selective test execution and Jira for manual defect reporting, prioritization and Kanban-based defect tracking. Apache JMeter 5.6.3 was used for load testing, with OpenJDK 25 in Codespaces and Eclipse Temurin Java 21 LTS in GitHub Actions. Python was used for automated performance results analysis.
 
 ## Repository contents
 
@@ -60,6 +61,10 @@ Additional QA practices and tools include Pytest markers for selective test exec
 - `tests/regression/` — regression testing test case documentation.
 - `evidence/jira/` — Jira Kanban board and individual defect reporting screenshots.
 - `scripts/inspect_database.py` — SQLite schema and foreign key inspection.
+- `tests/jmeter/` — parameterized JMeter test plan and load testing test case documentation.
+- `scripts/analyze_jmeter_results.py` — automated JTL analysis, performance reporting and acceptance criteria validation.
+- `evidence/jmeter/` — local load testing execution and performance analysis screenshots.
+- `test-results/jmeter/` — local JTL results, execution logs and consolidated CSV performance report.
 - `pytest.ini` — registers smoke and regression markers and redirects temporary Playwright artifacts to `.pytest_cache/playwright-artifacts` to protect permanent test evidence.
 - `non_functional/` — non-functional test scripts.
 - `test-results/` — execution summaries and result records.
@@ -208,7 +213,7 @@ The regression suite includes all 28 existing Pytest-based automated tests cover
 | Execution duration | 136.68 seconds |
 | Warnings | 1 non-blocking Pytest deprecation warning |
 
-The regression execution establishes a reusable regression baseline. The five smoke tests form a subset of the 28 regression tests. The eight Vitest unit tests and five documented non-functional test IDs are executed separately.
+The regression execution establishes a reusable regression baseline. The five smoke tests form a subset of the 28 regression tests. The eight Vitest unit tests and eight documented non-functional test IDs, including three JMeter scenarios, are executed separately.
 
 The two known registration-validation defects remain unresolved. Their existing API scripts pass because their assertions do not enforce the expected rejection behaviour. Successful script execution therefore does not establish that all application requirements have been satisfied.
 
@@ -234,7 +239,7 @@ python3 -m pytest tests/ -m regression --collect-only -q
 python3 -m pytest tests/ -m regression -v
 ```
 
-The existing three-job GitHub Actions workflow completed successfully following the smoke and regression enhancements. Dedicated marker-filtered smoke and regression CI gates have not been implemented; the existing CI workflow continues to execute the underlying automated tests by testing category.
+The historical three-job GitHub Actions workflow completed successfully following the smoke and regression enhancements. Dedicated marker-filtered smoke and regression CI gates have not been implemented; the existing CI workflow continues to execute the underlying automated tests by testing category.
 
 ### Smoke and regression evidence
 
@@ -288,11 +293,199 @@ Direct Jira access may require authentication and project permissions. Supportin
 - [Invalid email defect - KAN-4](evidence/jira/JIRA_02_Invalid_Email_Defect_KAN-4.png)
 - [Short password defect - KAN-5](evidence/jira/JIRA_03_Short_Password_Defect_KAN-5.png)
 
+## Apache JMeter load testing
+
+Apache JMeter 5.6.3 was implemented to evaluate the performance and reliability of the Products REST API under three configured virtual user load scenarios. The test plan is parameterized and reusable in both GitHub Codespaces and GitHub Actions.
+
+### Test configuration
+
+| Configuration | Details |
+|---|---|
+| Testing tool | Apache JMeter 5.6.3 |
+| Test execution | Non-GUI command-line mode |
+| Application environment | Docker-based OWASP Juice Shop |
+| Target endpoint | `http://localhost:3000/api/Products` |
+| HTTP method | GET |
+| Connection timeout | 5,000 ms |
+| Response timeout | 10,000 ms |
+| HTTP response assertion | Status code 200 |
+| Application response assertion | JSON response contains success status |
+| Results format | CSV-based JTL |
+| Performance analysis | Python standard library |
+| Acceptance criteria | Expected request counts and zero failed requests |
+
+### Load testing scenarios
+
+| Test ID | Scenario | Virtual users | Ramp-up | Iterations per user | Expected requests |
+|---|---|---:|---:|---:|---:|
+| LT-01 | Baseline load | 1 | 1 second | 10 | 10 |
+| LT-02 | Moderate load | 20 | 5 seconds | 10 | 200 |
+| LT-03 | Higher load | 50 | 10 seconds | 10 | 500 |
+| **Total** | | | | | **710** |
+
+The virtual user values represent configured JMeter threads. They do not establish that the specified number of users remained simultaneously active throughout the test.
+
+### Local execution results — GitHub Codespaces
+
+The following results were recorded on 6 December 2026 using Apache JMeter 5.6.3, OpenJDK 25 and a local Docker-based application instance.
+
+| Metric | LT-01 | LT-02 | LT-03 |
+|---|---:|---:|---:|
+| Configured virtual users | 1 | 20 | 50 |
+| Expected requests | 10 | 200 | 500 |
+| Actual requests | 10 | 200 | 500 |
+| Successful requests | 10 | 200 | 500 |
+| Failed requests | 0 | 0 | 0 |
+| Average response time (ms) | 38.80 | 48.95 | 196.45 |
+| Minimum response time (ms) | 20 | 16 | 23 |
+| Maximum response time (ms) | 78 | 176 | 333 |
+| P95 response time (ms) | 78 | 91 | 276 |
+| Throughput (requests/sec) | 24.33 | 41.89 | 46.65 |
+| Error rate | 0% | 0% | 0% |
+| Result | PASS | PASS | PASS |
+
+All three scenarios passed, with 710 successful requests and no failed requests.
+
+Average response time increased from 48.95 ms under the moderate load configuration to 196.45 ms under the higher load configuration, while throughput increased from 41.89 to 46.65 requests per second. This indicates increased response latency under the recorded higher load configuration but does not independently establish a specific system bottleneck.
+
+### GitHub Actions CI execution results
+
+The JMeter-integrated workflow was executed successfully following commit [`b79c0d3`](https://github.com/IFTIAHMED01/juice-shop-test-automation/commit/b79c0d3).
+
+The CI environment used Apache JMeter 5.6.3, Eclipse Temurin Java 21 LTS, an Ubuntu GitHub Actions runner and an independent Docker-based Juice Shop instance.
+
+The consolidated CI results are available in the linked CI artifact below. All three scenarios passed, with 710/710 successful requests and a 0% error rate.
+
+| Metric | LT-01 | LT-02 | LT-03 |
+|---|---:|---:|---:|
+| Configured virtual users | 1 | 20 | 50 |
+| Expected requests | 10 | 200 | 500 |
+| Actual requests | 10 | 200 | 500 |
+| Successful requests | 10 | 200 | 500 |
+| Failed requests | 0 | 0 | 0 |
+| Average response time (ms) | 22.8 | 12.99 | 12.48 |
+| Minimum response time (ms) | 15 | 11 | 10 |
+| Maximum response time (ms) | 54 | 41 | 41 |
+| P95 response time (ms) | 54 | 16 | 15 |
+| Throughput (requests/sec) | 41.49 | 41.67 | 50.79 |
+| Error rate (%) | 0.0 | 0.0 | 0.0 |
+| Result | PASS | PASS | PASS |
+
+### Automated performance analysis
+
+The reusable Python analysis script processes the raw JTL files and generates a consolidated CSV performance report.
+
+The analysis calculates:
+
+- Expected and actual request counts.
+- Successful and failed request counts.
+- Average, minimum and maximum response times.
+- 95th percentile response time using the nearest-rank method.
+- Throughput in requests per second.
+- Error rate and overall scenario status.
+
+Throughput is calculated using the elapsed measurement window from the earliest request start to the latest request completion. The consolidated results may therefore differ slightly from the rounded JMeter console summaries.
+
+The script returns a non-zero exit code if any scenario fails its acceptance criteria. This enables automated CI validation without imposing an unsupported response-time or throughput SLA.
+
+### Reproducing JMeter load tests
+
+Run from the QA repository root with Java, Apache JMeter 5.6.3, Python and Docker available.
+
+Start a disposable Juice Shop application instance if one is not already running:
+
+```bash
+docker run -d --name juice-shop -p 3000:3000 bkimminich/juice-shop:latest
+
+timeout 180 bash -c 'until curl -fsS http://localhost:3000/api/Products > /dev/null; do sleep 5; done'
+
+java -version
+jmeter --version
+```
+
+Create a temporary workspace for new execution results to protect the historical evidence committed to the repository.
+
+```bash
+RUN_DIR="$(mktemp -d)"
+mkdir -p "$RUN_DIR/tests/jmeter" "$RUN_DIR/scripts" "$RUN_DIR/test-results/jmeter"
+
+cp tests/jmeter/products_load_test.jmx "$RUN_DIR/tests/jmeter/"
+cp scripts/analyze_jmeter_results.py "$RUN_DIR/scripts/"
+
+(
+    set -e
+    set -o pipefail
+    cd "$RUN_DIR"
+
+    # LT-01: Baseline load
+    jmeter -n \
+      -t tests/jmeter/products_load_test.jmx \
+      -Jusers=1 -Jrampup=1 -Jloops=10 \
+      -l test-results/jmeter/LT_01_results.jtl \
+      -j test-results/jmeter/LT_01_jmeter.log \
+      2>&1 | tee test-results/jmeter/LT_01_execution.txt
+
+    # LT-02: Moderate load
+    jmeter -n \
+      -t tests/jmeter/products_load_test.jmx \
+      -Jusers=20 -Jrampup=5 -Jloops=10 \
+      -l test-results/jmeter/LT_02_results.jtl \
+      -j test-results/jmeter/LT_02_jmeter.log \
+      2>&1 | tee test-results/jmeter/LT_02_execution.txt
+
+    # LT-03: Higher load
+    jmeter -n \
+      -t tests/jmeter/products_load_test.jmx \
+      -Jusers=50 -Jrampup=10 -Jloops=10 \
+      -l test-results/jmeter/LT_03_results.jtl \
+      -j test-results/jmeter/LT_03_jmeter.log \
+      2>&1 | tee test-results/jmeter/LT_03_execution.txt
+
+    # Generate the consolidated report and validate acceptance criteria
+    python3 scripts/analyze_jmeter_results.py \
+      | tee test-results/jmeter/Consolidated_Performance_Analysis.txt
+)
+
+echo "New execution evidence: $RUN_DIR/test-results/jmeter/"
+```
+
+The temporary workspace preserves the directory structure expected by the analysis script without overwriting committed execution evidence.
+
+### JMeter local execution evidence
+
+- [JMeter load testing test cases](tests/jmeter/JMeter_Load_Testing_Test_Cases.docx)
+- [Parameterized JMeter test plan](tests/jmeter/products_load_test.jmx)
+- [Python performance analysis script](scripts/analyze_jmeter_results.py)
+- [LT-01 baseline load screenshot](evidence/jmeter/LT_01_Baseline_Load.png)
+- [LT-02 moderate load screenshot](evidence/jmeter/LT_02_Moderate_Load.png)
+- [LT-03 higher load screenshot](evidence/jmeter/LT_03_Higher_Load.png)
+- [Consolidated performance analysis screenshot](evidence/jmeter/LT_04_Consolidated_Performance_Analysis.png)
+- [LT-01 raw JTL results](test-results/jmeter/LT_01_results.jtl)
+- [LT-02 raw JTL results](test-results/jmeter/LT_02_results.jtl)
+- [LT-03 raw JTL results](test-results/jmeter/LT_03_results.jtl)
+- [Consolidated local performance report](test-results/jmeter/Load_Testing_Results_Summary.csv)
+- [Complete local JMeter execution evidence](test-results/jmeter/)
+
+### JMeter CI evidence
+
+- [Four-job CI workflow screenshot](evidence/ci/CI_22_JMeter_Integrated_Workflow_Success.png)
+- [JMeter CI performance analysis screenshot](evidence/ci/CI_23_JMeter_Load_Test_Results.png)
+- [JMeter CI execution logs](test-results/ci/CI_JMeter_Execution_Log.zip)
+- [JMeter CI results artifact](test-results/ci/CI_JMeter_Load_Test_Results.zip)
+
+### Load testing limitations
+
+The tests evaluate one REST API endpoint using short-duration load scenarios. They do not establish production capacity, maximum supported concurrency, sustained performance, endurance, scalability limits or stress tolerance.
+
+Local and CI measurements are reported separately because hardware resources, Java runtimes, container environments and runner conditions differ. Differences between the two environments do not establish an improvement or regression in the application itself.
+
+Acceptance criteria validate successful requests and expected request counts. No formal performance SLA or maximum response-time threshold is enforced.
+
 ## Continuous Integration (CI)
 
-GitHub Actions has been implemented to automate API, integration, SQL database, Playwright, Selenium, unit and non-functional testing through a CI pipeline.
+GitHub Actions has been implemented to automate API, integration, SQL database, Playwright, Selenium, unit, non-functional and Apache JMeter load testing through a CI pipeline.
 
-The workflow consists of three independent parallel jobs.
+The current workflow consists of four independent parallel jobs.
 
 ### Automated Functional Testing
 
@@ -331,6 +524,26 @@ The workflow consists of three independent parallel jobs.
 - Generates HTML, JSON, CSV and screenshot evidence.
 - Automatically uploads non-functional testing evidence as a GitHub Actions artifact.
 - Stops and removes the Docker container after testing.
+
+### Automated JMeter Load Testing
+
+- Checks out the QA repository.
+- Removes historical JMeter outputs from the temporary CI workspace.
+- Sets up Python 3.14 and Eclipse Temurin Java 21 LTS.
+- Downloads Apache JMeter 5.6.3 and verifies its SHA-512 checksum.
+- Starts an independent Docker-based Juice Shop application instance.
+- Verifies application readiness.
+- Executes LT-01, LT-02 and LT-03 using non-GUI JMeter execution.
+- Executes a total of 710 expected HTTP requests.
+- Validates request counts and successful HTTP and application response assertions.
+- Calculates performance metrics using the Python analysis script.
+- Generates a consolidated CSV performance report.
+- Fails the CI job if the acceptance criteria are not satisfied.
+- Uploads 11 generated evidence files on successful execution.
+- Collects application failure logs when necessary.
+- Stops and removes the Docker container after testing.
+
+The JMeter job runs independently of the functional, unit and original non-functional testing jobs to avoid sharing runner resources with browser automation and Lighthouse measurements.
 
 The workflow is triggered automatically on pushes and pull requests to the main branch and can also be triggered manually.
 
@@ -391,7 +604,7 @@ The expanded three-job workflow completed successfully after the SQL database en
 | Overall documented cases | 41 |
 | Pipeline status | Successful |
 
-The SQL suite executes within the functional testing job after integration testing and before browser automation. All three independent CI jobs remain in place. Successful script execution does not imply that the two documented registration defects have been resolved. Historical timings and Lighthouse measurements below refer to Run #16, not the database-integrated run.
+The SQL suite executes within the functional testing job after integration testing and before browser automation. At that stage, all three independent CI jobs remained in place. Successful script execution does not imply that the two documented registration defects have been resolved. Historical timings and Lighthouse measurements below refer to Run #16, not the database-integrated run.
 
 ### Non-Functional CI Execution Results
 
@@ -422,6 +635,28 @@ The following results were recorded during Run #16, Attempt #1.
 
 Lighthouse performance and accessibility audits are measurement-based and do not enforce minimum score thresholds. Successful audit execution does not indicate that all performance or accessibility requirements have been satisfied.
 
+### JMeter-integrated CI execution
+
+The four-job CI workflow was introduced in commit [`b79c0d3`](https://github.com/IFTIAHMED01/juice-shop-test-automation/commit/b79c0d3).
+
+| Testing metric | Result |
+|---|---:|
+| Independent CI jobs | 4 |
+| Automated functional and unit test scripts | 36 |
+| Original non-functional test IDs | 5 |
+| JMeter load testing scenarios | 3 |
+| Total documented test cases | 44 |
+| JMeter scenarios passed | 3/3 |
+| Successful JMeter requests | 710/710 |
+| Failed JMeter requests | 0 |
+| JMeter error rate | 0% |
+| JMeter artifact files uploaded | 11 |
+| JMeter CI job status | Successful |
+
+The two previously documented API validation defects remain open. Smoke and regression suites reuse existing test cases and are not counted as additional unique cases.
+
+The historical three-job CI execution results remain unchanged and are retained for comparison and traceability.
+
 ### CI Evidence
 
 - [GitHub Actions Workflow](.github/workflows/qa-testing.yml)
@@ -437,6 +672,10 @@ Lighthouse performance and accessibility audits are measurement-based and do not
 - [Database-integrated workflow success](evidence/ci/CI_20_Database_Integrated_Workflow_Success.png)
 - [SQL database CI execution screenshot](evidence/ci/CI_21_Database_Test_Execution.png)
 - [Database CI execution log](test-results/ci/CI_Database_Execution_Log.zip)
+- [JMeter-integrated workflow success](evidence/ci/CI_22_JMeter_Integrated_Workflow_Success.png)
+- [JMeter CI performance analysis](evidence/ci/CI_23_JMeter_Load_Test_Results.png)
+- [JMeter CI execution log](test-results/ci/CI_JMeter_Execution_Log.zip)
+- [JMeter CI results artifact](test-results/ci/CI_JMeter_Load_Test_Results.zip)
 - [GitHub Actions Run History](https://github.com/IFTIAHMED01/juice-shop-test-automation/actions)
 
 ## Project documents
@@ -444,11 +683,11 @@ Lighthouse performance and accessibility audits are measurement-based and do not
 - [Test Plan](TestPlan.pdf)
 - [Final QA Report](FinalReport.pdf)
 
-The PDF documents cover the original project, CI implementation and SQL database testing enhancement. Smoke testing, regression testing and Jira defect management are documented in this README and their linked test case documents and evidence. Corresponding PDF updates remain pending.
+The PDF documents cover the original project, CI implementation, SQL database testing, smoke testing, regression testing, Jira defect management and Apache JMeter load testing. Both documents reflect the expanded scope of 44 documented test cases across seven testing categories, including the four-job CI architecture and recorded local and CI load testing results.
 
 ## Notes and limitations
 
-This project covers selected application features rather than the entire Juice Shop application. The two API defects were documented and recorded in Jira but have not been fixed or subjected to fix-verification testing. Lighthouse results are observations from the recorded Codespaces and GitHub Actions environments and may vary across systems. Performance and accessibility thresholds are not enforced in CI. Keyboard navigation validation does not establish full accessibility compliance. The five-request TTFB measurement is not a load or stress test, and no maximum response time threshold is enforced. CI response measurements represent the local Docker environment rather than production network latency. The Docker application image uses the latest tag, which may introduce version differences between executions.
+This project covers selected application features rather than the entire Juice Shop application. The two API defects were documented and recorded in Jira but have not been fixed or subjected to fix-verification testing. Lighthouse results are observations from the recorded Codespaces and GitHub Actions environments and may vary across systems. Performance and accessibility thresholds are not enforced in CI. Keyboard navigation validation does not establish full accessibility compliance. The original five-request TTFB measurement is separate from the Apache JMeter load testing enhancement. No maximum response-time threshold is enforced. CI response measurements represent the local Docker environment rather than production network latency. The Docker application image uses the latest tag, which may introduce version differences between executions.
 
 The regression execution recorded one non-blocking PytestRemovedIn10Warning relating to session-scoped fixture compatibility. This should be investigated before upgrading to Pytest 10. Smoke and regression testing reuse existing automated tests and do not increase unique test coverage. Jira defect tracking is manual and is not integrated with GitHub Actions.
 
