@@ -3,7 +3,7 @@
 # OWASP Juice Shop - Automated Quality Assurance Pipeline
 # ==============================================================
 # Purpose:
-#   Automate functional, unit, database and non-functional testing
+#   Automate functional, unit, database, non-functional and load testing
 #   using GitHub Actions and Docker-based test environments.
 #
 # Testing Coverage:
@@ -13,16 +13,19 @@
 #   Playwright Testing      : 5 test cases
 #   Selenium Testing        : 5 test cases
 #   Unit Testing            : 8 test cases
-#   Non-Functional Testing  : 5 test cases
+#   Non-Functional Testing  : 8 documented test cases
+#     Original NFT checks   : 5 test IDs
+#     JMeter Load Testing   : 3 test scenarios
 #
-# Total Coverage: 41 test cases across 7 testing categories
+# Total Coverage: 44 documented test cases across 7 testing categories
 #
 # Pipeline Architecture:
 #   Job 1: Automated Functional Testing
 #   Job 2: Automated Unit Testing
 #   Job 3: Automated Non-Functional Testing
+#   Job 4: Automated JMeter Load Testing
 #
-# All three jobs execute independently and in parallel.
+# All four jobs execute independently and in parallel.
 # ==============================================================
 
 name: Automated QA Testing
@@ -344,3 +347,231 @@ jobs:
       - name: Stop application
         if: always()
         run: docker rm -f juice-shop
+
+  # ============================================================
+  # JOB 4: AUTOMATED JMETER LOAD TESTING
+  # ============================================================
+  # Purpose:
+  #   Evaluate Products REST API performance and reliability
+  #   under three configured virtual user load scenarios.
+  #
+  # Testing Coverage:
+  #   LT-01: Baseline load - 1 virtual user, 10 requests
+  #   LT-02: Moderate load - 20 virtual users, 200 requests
+  #   LT-03: Higher load   - 50 virtual users, 500 requests
+  #
+  # Total expected HTTP requests: 710
+  #
+  # Acceptance Criteria:
+  #   - Actual request counts match expected request counts.
+  #   - HTTP response status and success assertions pass.
+  #   - All requests complete successfully.
+  #   - Error rate remains 0%.
+  #
+  # Performance Metrics:
+  #   Average, minimum, maximum and P95 response times,
+  #   throughput, request counts and error rates.
+  #
+  # Architecture:
+  #   Runs on an independent GitHub Actions runner with its
+  #   own Docker-based Juice Shop application instance.
+  #   This avoids interference from browser automation and
+  #   Lighthouse measurements within the same runner.
+  #
+  # Evidence:
+  #   Raw JTL files, JMeter logs, terminal execution summaries
+  #   and a consolidated CSV performance report are uploaded
+  #   as downloadable GitHub Actions artifacts.
+  #
+  # Limitations:
+  #   Short-duration local API load testing only.
+  #   No production capacity or sustained concurrency claims.
+  #   No formal response-time or throughput SLA is enforced.
+  # ============================================================
+
+  jmeter-load-testing:
+    name: Automated JMeter Load Testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+
+      # Retrieve the QA automation repository.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Prepare a clean results directory in the CI workspace.
+      # Historical evidence in GitHub remains unchanged.
+      # This prevents stale local results from being analyzed
+      # or uploaded as evidence of the current CI execution.
+      - name: Prepare JMeter results directory
+        id: prepare-results
+        run: |
+          mkdir -p test-results/jmeter
+          rm -f test-results/jmeter/*.jtl
+          rm -f test-results/jmeter/*.log
+          rm -f test-results/jmeter/*_execution.txt
+          rm -f test-results/jmeter/Load_Testing_Results_Summary.csv
+          rm -f test-results/jmeter/Consolidated_Performance_Analysis.txt
+
+      # Configure Python for automated JTL results analysis.
+      # The analysis script uses only the standard library.
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      # Configure Java 21 LTS for Apache JMeter execution.
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      # Download the version-pinned Apache JMeter release.
+      # Verify the archive against Apache's SHA-512 checksum
+      # before extracting and installing the tool.
+      - name: Install Apache JMeter
+        run: |
+          cd "$RUNNER_TEMP"
+
+          curl -fL --retry 3 \
+            https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz \
+            -o apache-jmeter-5.6.3.tgz
+
+          curl -fL --retry 3 \
+            https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz.sha512 \
+            -o apache-jmeter-5.6.3.tgz.sha512
+
+          expected=$(grep -oE '[a-fA-F0-9]{128}' apache-jmeter-5.6.3.tgz.sha512 | head -n 1)
+
+          test -n "$expected"
+
+          echo "$expected  apache-jmeter-5.6.3.tgz" | sha512sum -c -
+
+          tar -xzf apache-jmeter-5.6.3.tgz
+
+          echo "$RUNNER_TEMP/apache-jmeter-5.6.3/bin" >> "$GITHUB_PATH"
+
+      # Confirm Java and JMeter installation.
+      - name: Verify Java and JMeter
+        run: |
+          java -version
+          jmeter --version
+
+      # Launch an independent Docker-based application instance.
+      - name: Start OWASP Juice Shop
+        run: |
+          docker run -d --name juice-shop -p 3000:3000 bkimminich/juice-shop:latest
+
+      # Wait for the Products REST API to become available.
+      # Fail if application startup exceeds 180 seconds.
+      - name: Wait for application
+        run: |
+          timeout 180 bash -c 'until curl -fsS http://localhost:3000/api/Products > /dev/null; do sleep 5; done'
+
+      # --------------------------------------------------------
+      # LT-01: BASELINE LOAD TESTING
+      # --------------------------------------------------------
+      # Virtual users: 1
+      # Ramp-up period: 1 second
+      # Iterations per user: 10
+      # Expected requests: 10
+      # --------------------------------------------------------
+      - name: Execute LT-01 baseline load test
+        run: |
+          set -o pipefail
+
+          jmeter -n \
+            -t tests/jmeter/products_load_test.jmx \
+            -Jusers=1 \
+            -Jrampup=1 \
+            -Jloops=10 \
+            -l test-results/jmeter/LT_01_results.jtl \
+            -j test-results/jmeter/LT_01_jmeter.log \
+            2>&1 | tee test-results/jmeter/LT_01_execution.txt
+
+      # --------------------------------------------------------
+      # LT-02: MODERATE LOAD TESTING
+      # --------------------------------------------------------
+      # Virtual users: 20
+      # Ramp-up period: 5 seconds
+      # Iterations per user: 10
+      # Expected requests: 200
+      # --------------------------------------------------------
+      - name: Execute LT-02 moderate load test
+        run: |
+          set -o pipefail
+
+          jmeter -n \
+            -t tests/jmeter/products_load_test.jmx \
+            -Jusers=20 \
+            -Jrampup=5 \
+            -Jloops=10 \
+            -l test-results/jmeter/LT_02_results.jtl \
+            -j test-results/jmeter/LT_02_jmeter.log \
+            2>&1 | tee test-results/jmeter/LT_02_execution.txt
+
+      # --------------------------------------------------------
+      # LT-03: HIGHER LOAD TESTING
+      # --------------------------------------------------------
+      # Virtual users: 50
+      # Ramp-up period: 10 seconds
+      # Iterations per user: 10
+      # Expected requests: 500
+      # --------------------------------------------------------
+      - name: Execute LT-03 higher load test
+        run: |
+          set -o pipefail
+
+          jmeter -n \
+            -t tests/jmeter/products_load_test.jmx \
+            -Jusers=50 \
+            -Jrampup=10 \
+            -Jloops=10 \
+            -l test-results/jmeter/LT_03_results.jtl \
+            -j test-results/jmeter/LT_03_jmeter.log \
+            2>&1 | tee test-results/jmeter/LT_03_execution.txt
+
+      # --------------------------------------------------------
+      # AUTOMATED PERFORMANCE RESULTS ANALYSIS
+      # --------------------------------------------------------
+      # Read raw JTL request-level measurements.
+      # Calculate average, minimum, maximum and P95 response
+      # times, throughput, request counts and error rates.
+      #
+      # Generate a consolidated CSV performance report.
+      #
+      # The Python script returns a non-zero exit code when
+      # request counts are incorrect or any request fails.
+      # This makes acceptance criteria part of the CI gate.
+      # --------------------------------------------------------
+      - name: Analyze JMeter results and validate acceptance criteria
+        run: |
+          set -o pipefail
+
+          python scripts/analyze_jmeter_results.py \
+            2>&1 | tee test-results/jmeter/Consolidated_Performance_Analysis.txt
+
+      # Collect Docker logs if the CI job encounters a failure.
+      # These logs support application startup and test debugging.
+      - name: Collect application failure logs
+        if: failure()
+        run: |
+          mkdir -p test-results/jmeter
+          docker logs juice-shop > test-results/jmeter/Application_Failure.log 2>&1 || true
+
+      # Upload fresh execution evidence even when testing fails.
+      # Only upload after the historical results have been removed.
+      - name: Upload JMeter testing evidence
+        if: always() && steps.prepare-results.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: jmeter-load-test-results
+          path: test-results/jmeter/
+          if-no-files-found: warn
+
+      # Remove the application container regardless of test outcome.
+      - name: Stop application
+        if: always()
+        run: docker rm -f juice-shop 2>/dev/null || true
