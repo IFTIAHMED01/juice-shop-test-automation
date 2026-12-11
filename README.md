@@ -4,7 +4,7 @@
 
 **Project type:** Individual QA test automation project
 
-An individual software quality assurance and test automation project incorporating automated functional and non-functional testing, SQL database validation, smoke testing, regression testing, Apache JMeter load testing and Jira defect management for selected features of [OWASP Juice Shop](https://github.com/IFTIAHMED01/juice-shop).
+An individual software quality assurance and test automation project incorporating automated functional and non-functional testing, SQL database validation, smoke testing, regression testing, Apache JMeter load testing, Postman/Newman API testing and Jira defect management for selected features of [OWASP Juice Shop](https://github.com/IFTIAHMED01/juice-shop).
 
 This repository contains the test scripts, test documentation, execution results, defect records, and supporting evidence developed for the project. The OWASP Juice Shop application source code is maintained separately in the [original application repository](https://github.com/IFTIAHMED01/juice-shop).
 
@@ -21,6 +21,8 @@ This repository contains the test scripts, test documentation, execution results
 | Non-functional testing | Lighthouse, Python, Playwright, Apache JMeter, manual keyboard checks | 8 documented test IDs |
 
 The project includes 36 automated functional and unit test cases (including six SQL database tests) and eight documented non-functional test IDs, for a total of 44 documented cases across seven testing categories. The non-functional scope includes five original test IDs and three Apache JMeter load testing scenarios. NFT-01 and NFT-02 are two records from the same Lighthouse performance audit.
+
+Postman/Newman adds eight alternative implementations of existing API scenarios. This brings the functional and unit scenario implementations to 44 (36 existing plus eight Postman), excluding separate non-functional checks. The total remains 44 unique documented test cases.
 
 The existing automated tests are also organized into a five-case smoke suite and a 28-case Pytest regression suite. These suites reuse existing test cases and do not increase the total of 44 documented cases.
 
@@ -51,6 +53,8 @@ The original API test assertions reported as passing did not enforce the expecte
 
 The recorded test environment was GitHub Codespaces (Linux), using OWASP Juice Shop v20.4.0-SNAPSHOT, Node.js 24.22.2, npm 11.19.1, Python 3.14.2, pytest 9.2.0, Requests 2.34.2, Vitest 5.1.1, Selenium 4.53.0, Playwright 1.65.2, Chromium 159.0.8154.6, and Lighthouse 13.6.0. The Selenium run recorded Google Chrome 158.0.8127.36.
 
+Postman API automation uses Collection v2.1, Newman 6.2.1, HTML Extra Reporter 1.23.1 and JavaScript assertions.
+
 Additional QA practices and tools include Pytest markers for selective test execution and Jira for manual defect reporting, prioritization and Kanban-based defect tracking. Apache JMeter 5.6.3 was used for load testing, with OpenJDK 25 in Codespaces and Eclipse Temurin Java 21 LTS in GitHub Actions. Python was used for automated performance results analysis.
 
 ## Repository contents
@@ -61,6 +65,9 @@ Additional QA practices and tools include Pytest markers for selective test exec
 - `tests/regression/` — regression testing test case documentation.
 - `evidence/jira/` — Jira Kanban board and individual defect reporting screenshots.
 - `scripts/inspect_database.py` — SQLite schema and foreign key inspection.
+- `tests/postman/` — Postman collection and environment configuration.
+- `evidence/postman/` — Newman execution and CI screenshots.
+- `test-results/postman/` — Newman HTML and JUnit reports.
 - `tests/jmeter/` — parameterized JMeter test plan and load testing test case documentation.
 - `scripts/analyze_jmeter_results.py` — automated JTL analysis, performance reporting and acceptance criteria validation.
 - `evidence/jmeter/` — local load testing execution and performance analysis screenshots.
@@ -293,6 +300,56 @@ Direct Jira access may require authentication and project permissions. Supportin
 - [Invalid email defect - KAN-4](evidence/jira/JIRA_02_Invalid_Email_Defect_KAN-4.png)
 - [Short password defect - KAN-5](evidence/jira/JIRA_03_Short_Password_Defect_KAN-5.png)
 
+## Postman/Newman API testing
+
+Postman Collection v2.1 and Newman 6.2.1 provide automated API testing using JavaScript assertions, dynamic test data, environment variables and authentication handling.
+
+| Test ID | Scenario | Result |
+|---|---|---|
+| API-01 | Retrieve products | Pass |
+| API-02 | Search apple products | Pass |
+| API-03 | Invalid login | Pass |
+| API-04 | Missing password | Pass |
+| API-05 | Invalid email registration | Defect reproduced |
+| API-06 | Short password registration | Defect reproduced |
+| API-07 | Valid registration | Pass |
+| API-08 | Basket workflow | Pass |
+
+### Local execution results
+
+| Metric | Result |
+|---|---:|
+| API scenarios | 8 |
+| HTTP requests | 11 |
+| Assertions passed | 22/22 |
+| Failed assertions | 0 |
+| Execution duration | 884 ms |
+| Average response time | 44 ms |
+| Minimum response time | 18 ms |
+| Maximum response time | 107 ms |
+
+API-05 and API-06 reproduce existing defects KAN-4 and KAN-5. Both defects remain open. Passing reproduction assertions do not indicate successful input validation.
+
+### Reproducing Postman tests
+
+With Juice Shop running on port 3000:
+
+    npm install -g newman@6.2.1 newman-reporter-htmlextra@1.23.1
+    newman run tests/postman/juice-shop.collection.json -e tests/postman/local.environment.json --reporters cli
+
+### Postman reports and evidence
+
+- [Postman collection](tests/postman/juice-shop.collection.json)
+- [Local environment](tests/postman/local.environment.json)
+- [HTML report](test-results/postman/newman-report.html)
+- [JUnit report](test-results/postman/newman-results.xml)
+- [Execution screenshot](evidence/postman/Postman_01_Newman_Execution.png)
+- [Known defects](evidence/postman/Postman_02_Known_Defects.png)
+- [HTML dashboard](evidence/postman/Postman_03_HTML_Report.png)
+- [CI evidence](evidence/postman/Postman_04_CI_Success.png)
+
+The raw JSON report is retained locally and excluded from Git because it contains authentication data.
+
 ## Apache JMeter load testing
 
 Apache JMeter 5.6.3 was implemented to evaluate the performance and reliability of the Products REST API under three configured virtual user load scenarios. The test plan is parameterized and reusable in both GitHub Codespaces and GitHub Actions.
@@ -483,7 +540,7 @@ Acceptance criteria validate successful requests and expected request counts. No
 
 ## Continuous Integration (CI)
 
-GitHub Actions has been implemented to automate API, integration, SQL database, Playwright, Selenium, unit, non-functional and Apache JMeter load testing through a CI pipeline.
+GitHub Actions has been implemented to automate API, integration, SQL database, Playwright, Selenium, unit, non-functional, Apache JMeter load testing and Postman/Newman API testing through a five-job CI pipeline.
 
 The current workflow consists of four independent parallel jobs.
 
@@ -683,7 +740,7 @@ The historical three-job CI execution results remain unchanged and are retained 
 - [Test Plan](TestPlan.pdf)
 - [Final QA Report](FinalReport.pdf)
 
-The PDF documents cover the original project, CI implementation, SQL database testing, smoke testing, regression testing, Jira defect management and Apache JMeter load testing. Both documents reflect the expanded scope of 44 documented test cases across seven testing categories, including the four-job CI architecture and recorded local and CI load testing results.
+The PDF documents cover the original project, CI implementation, SQL database testing, smoke testing, regression testing, Jira defect management, Apache JMeter load testing and Postman/Newman API testing. Both documents reflect 44 unique documented test cases across seven testing categories, eight alternative Postman API scenario implementations, the five-job CI architecture and recorded execution results.
 
 ## Notes and limitations
 
@@ -695,3 +752,19 @@ The regression execution recorded one non-blocking PytestRemovedIn10Warning rela
 
 - **Application under test:** [OWASP Juice Shop](https://github.com/IFTIAHMED01/juice-shop)
 - **QA test automation repository:** [https://github.com/IFTIAHMED01/juice-shop-test-automation](https://github.com/IFTIAHMED01/juice-shop-test-automation)
+
+
+## Postman-integrated CI execution
+
+The fifth independent GitHub Actions job, Postman API Testing (Newman), installs Newman 6.2.1 and HTML Extra Reporter 1.23.1, starts Juice Shop in Docker, executes the collection, uploads HTML and JUnit reports and removes the application container.
+
+The current pipeline consists of five independent jobs:
+
+1. Automated Functional Testing
+2. Automated Unit Testing
+3. Automated Non-Functional Testing
+4. Automated JMeter Load Testing
+5. Postman API Testing (Newman)
+
+- [Five-job CI execution evidence](evidence/postman/Postman_04_CI_Success.png)
+- Integration commit: d521489
