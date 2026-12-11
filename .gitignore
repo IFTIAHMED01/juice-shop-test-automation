@@ -1,1 +1,4 @@
 __pycache__/
+
+# Raw Newman report may contain authentication data
+/test-results/postman/newman-results.json

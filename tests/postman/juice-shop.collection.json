@@ -1,0 +1,398 @@
+{
+  "info": {
+    "name": "OWASP Juice Shop API Testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Eight existing API scenarios, eleven requests. API-05 and API-06 characterize known defects; passing assertions do not indicate correct validation."
+  },
+  "item": [
+    {
+      "name": "API-01 Products",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/Products"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Successful nonempty product list\", () => { const j=pm.response.json(); pm.expect(j.status).to.eql(\"success\"); pm.expect(j.data).to.be.an(\"array\").that.is.not.empty; pm.expect(j.data[0]).to.include.all.keys(\"id\",\"name\",\"price\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-02 Apple search",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/rest/products/search?q=apple"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Successful nonempty product list\", () => { const j=pm.response.json(); pm.expect(j.status).to.eql(\"success\"); pm.expect(j.data).to.be.an(\"array\").that.is.not.empty; j.data.forEach(p => {pm.expect(p).to.include.all.keys(\"id\",\"name\",\"price\"); pm.expect(p.name.toLowerCase()).to.include(\"apple\");}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-03 Invalid login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/rest/user/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"invaliduser@example.com\", \"password\": \"WrongPassword123\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"HTML rejection without token\", () => {pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\"); pm.expect(pm.response.text().toLowerCase()).not.to.include(\"token\");});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-04 Missing password",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/rest/user/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"invaliduser@example.com\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"HTML rejection without token\", () => {pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\"); pm.expect(pm.response.text().toLowerCase()).not.to.include(\"token\");});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-05 Invalid email - known defect",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/Users",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{email}}\", \"password\": \"TestPassword123\", \"passwordRepeat\": \"TestPassword123\", \"securityQuestion\": {\"id\": 1, \"question\": \"Your eldest siblings middle name?\"}, \"securityAnswer\": \"testanswer\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"email\", \"invalid-email-\" + pm.variables.replaceIn(\"{{$guid}}\").slice(0,8) + \"\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Registration response matches submitted user\", () => {const j=pm.response.json(); pm.expect(j.status).to.eql(\"success\"); pm.expect(j.data.email).to.eql(pm.collectionVariables.get(\"email\")); pm.expect(j.data).to.have.property(\"id\");});",
+              "console.warn(\"Known validation defect: invalid registration accepted; assertion reproduces observed behavior, not desired behavior.\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-06 Short password - known defect",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/Users",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{email}}\", \"password\": \"123\", \"passwordRepeat\": \"123\", \"securityQuestion\": {\"id\": 1, \"question\": \"Your eldest siblings middle name?\"}, \"securityAnswer\": \"testanswer\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"email\", \"shortpassword-\" + pm.variables.replaceIn(\"{{$guid}}\").slice(0,8) + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Registration response matches submitted user\", () => {const j=pm.response.json(); pm.expect(j.status).to.eql(\"success\"); pm.expect(j.data.email).to.eql(pm.collectionVariables.get(\"email\")); pm.expect(j.data).to.have.property(\"id\");});",
+              "console.warn(\"Known validation defect: invalid registration accepted; assertion reproduces observed behavior, not desired behavior.\");"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-07 Valid registration",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/Users",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{email}}\", \"password\": \"StrongPassword123!\", \"passwordRepeat\": \"StrongPassword123!\", \"securityQuestion\": {\"id\": 1, \"question\": \"Your eldest siblings middle name?\"}, \"securityAnswer\": \"testanswer\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"email\", \"validuser-\" + pm.variables.replaceIn(\"{{$guid}}\").slice(0,8) + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Registration response matches submitted user\", () => {const j=pm.response.json(); pm.expect(j.status).to.eql(\"success\"); pm.expect(j.data.email).to.eql(pm.collectionVariables.get(\"email\")); pm.expect(j.data).to.have.property(\"id\"); pm.expect(j.data.role).to.eql(\"customer\");});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-08 Basket user registration",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/Users",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{email}}\", \"password\": \"StrongPassword123!\", \"passwordRepeat\": \"StrongPassword123!\", \"securityQuestion\": {\"id\": 1, \"question\": \"Your eldest siblings middle name?\"}, \"securityAnswer\": \"testanswer\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"email\", \"basketuser-\" + pm.variables.replaceIn(\"{{$guid}}\").slice(0,8) + \"@example.com\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Registration response matches submitted user\", () => {const j=pm.response.json(); pm.expect(j.status).to.eql(\"success\"); pm.expect(j.data.email).to.eql(pm.collectionVariables.get(\"email\")); pm.expect(j.data).to.have.property(\"id\");});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-08 Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/rest/user/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{email}}\", \"password\": \"StrongPassword123!\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset(\"token\"); pm.collectionVariables.unset(\"basket_id\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Authentication and basket ID\", () => {const a=pm.response.json().authentication; pm.expect(a.token).to.be.a(\"string\").that.is.not.empty; pm.expect(Number(a.bid)).to.be.above(0); pm.collectionVariables.set(\"token\",a.token); pm.collectionVariables.set(\"basket_id\",Number(a.bid));});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-08 Add product",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/BasketItems",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"ProductId\": 1, \"BasketId\": {{basket_id}}, \"quantity\": 1}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Basket addition success\", () => pm.expect(pm.response.json().status).to.eql(\"success\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-08 Verify basket",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{base_url}}/rest/basket/{{basket_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Apple Juice quantity is one\", () => {const p=pm.response.json().data.Products.find(p => p.id === 1); pm.expect(p).to.exist; pm.expect(p.BasketItem.quantity).to.eql(1);});",
+              "pm.collectionVariables.unset(\"token\"); pm.collectionVariables.unset(\"basket_id\");"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

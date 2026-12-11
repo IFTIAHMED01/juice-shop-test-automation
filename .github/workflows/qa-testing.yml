@@ -4,7 +4,7 @@
 # ==============================================================
 # Purpose:
 #   Automate functional, unit, database, non-functional and load testing
-#   using GitHub Actions and Docker-based test environments.
+#   using GitHub Actions, Postman/Newman and Docker-based test environments.
 #
 # Testing Coverage:
 #   API Testing             : 8 test cases
@@ -18,6 +18,8 @@
 #     JMeter Load Testing   : 3 test scenarios
 #
 # Total Coverage: 44 documented test cases across 7 testing categories
+# Postman/Newman: 8 existing API scenarios, 11 HTTP requests
+# Automated scenario implementations: 44 (36 existing + 8 Postman)
 #
 # Pipeline Architecture:
 #   Job 1: Automated Functional Testing
@@ -25,7 +27,9 @@
 #   Job 3: Automated Non-Functional Testing
 #   Job 4: Automated JMeter Load Testing
 #
-# All four jobs execute independently and in parallel.
+#   Job 5: Automated Postman API Testing (Newman)
+#
+# All five jobs execute independently and in parallel.
 # ==============================================================
 
 name: Automated QA Testing
@@ -572,6 +576,51 @@ jobs:
           if-no-files-found: warn
 
       # Remove the application container regardless of test outcome.
+      - name: Stop application
+        if: always()
+        run: docker rm -f juice-shop 2>/dev/null || true
+  postman-api-testing:
+    name: Postman API Testing (Newman)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Newman and HTML reporter
+        run: |
+          npm install -g newman@6.2.1 newman-reporter-htmlextra@1.23.1
+
+      - name: Start OWASP Juice Shop
+        run: |
+          docker run -d --name juice-shop -p 127.0.0.1:3000:3000 bkimminich/juice-shop:latest
+
+      - name: Wait for application readiness
+        run: |
+          timeout 180 bash -c 'until curl -fsS http://localhost:3000/api/Products >/dev/null; do sleep 5; done'
+
+      - name: Run Postman API tests
+        run: |
+          mkdir -p test-results/postman-ci
+          newman run tests/postman/juice-shop.collection.json \
+            -e tests/postman/local.environment.json \
+            --reporters cli,junit,htmlextra \
+            --reporter-junit-export test-results/postman-ci/newman-results.xml \
+            --reporter-htmlextra-export test-results/postman-ci/newman-report.html \
+            --reporter-htmlextra-skipSensitiveData
+
+      - name: Upload Newman reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-api-test-results
+          path: test-results/postman-ci/
+
       - name: Stop application
         if: always()
         run: docker rm -f juice-shop 2>/dev/null || true

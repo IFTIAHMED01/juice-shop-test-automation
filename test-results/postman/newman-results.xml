@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="OWASP Juice Shop API Testing" tests="11" time="0.465">
+  <testsuite name="API-01 Products" id="ab14c9a0-aa91-4c1f-8450-8fcc05aff110" timestamp="2026-12-11T16:56:57.295Z" tests="2" failures="0" errors="0" time="0.118">
+    <testcase name="HTTP 200" time="0.118" classname="Api01Products"/>
+    <testcase name="Successful nonempty product list" time="0.118" classname="Api01Products"/>
+  </testsuite>
+  <testsuite name="API-02 Apple search" id="a6bfe898-9011-4f7e-a4f6-add84da7a16d" timestamp="2026-12-11T16:56:57.295Z" tests="2" failures="0" errors="0" time="0.035">
+    <testcase name="HTTP 200" time="0.035" classname="Api02AppleSearch"/>
+    <testcase name="Successful nonempty product list" time="0.035" classname="Api02AppleSearch"/>
+  </testsuite>
+  <testsuite name="API-03 Invalid login" id="14235e2f-33fb-4b77-b683-7677b5f909a8" timestamp="2026-12-11T16:56:57.295Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="HTTP 401" time="0.015" classname="Api03InvalidLogin"/>
+    <testcase name="HTML rejection without token" time="0.015" classname="Api03InvalidLogin"/>
+  </testsuite>
+  <testsuite name="API-04 Missing password" id="226b90e5-fb3b-41a0-8f1c-c59e12d9ea30" timestamp="2026-12-11T16:56:57.295Z" tests="2" failures="0" errors="0" time="0.030">
+    <testcase name="HTTP 401" time="0.030" classname="Api04MissingPassword"/>
+    <testcase name="HTML rejection without token" time="0.030" classname="Api04MissingPassword"/>
+  </testsuite>
+  <testsuite name="API-05 Invalid email - known defect" id="0bf16717-0867-4991-8420-ac04a65e0b20" timestamp="2026-12-11T16:56:57.295Z" tests="2" failures="0" errors="0" time="0.042">
+    <testcase name="HTTP 201" time="0.042" classname="Api05InvalidEmailKnownDefect"/>
+    <testcase name="Registration response matches submitted user" time="0.042" classname="Api05InvalidEmailKnownDefect"/>
+  </testsuite>
+  <testsuite name="API-06 Short password - known defect" id="e5b2219a-f337-4d4b-b437-6dfac481bd66" timestamp="2026-12-11T16:56:57.295Z" tests="2" failures="0" errors="0" time="0.036">
+    <testcase name="HTTP 201" time="0.036" classname="Api06ShortPasswordKnownDefect"/>
+    <testcase name="Registration response matches submitted user" time="0.036" classname="Api06ShortPasswordKnownDefect"/>
+  </testsuite>
+  <testsuite name="API-07 Valid registration" id="f121f244-a4ac-4bb5-abdb-541031c958be" timestamp="2026-12-11T16:56:57.295Z" tests="2" failures="0" errors="0" time="0.086">
+    <testcase name="HTTP 201" time="0.086" classname="Api07ValidRegistration"/>
+    <testcase name="Registration response matches submitted user" time="0.086" classname="Api07ValidRegistration"/>
+  </testsuite>
+  <testsuite name="API-08 Basket user registration" id="a19f1f24-4e9e-4dc2-8e90-3d60459e3f6b" timestamp="2026-12-11T16:56:57.295Z" tests="2" failures="0" errors="0" time="0.034">
+    <testcase name="HTTP 201" time="0.034" classname="Api08BasketUserRegistration"/>
+    <testcase name="Registration response matches submitted user" time="0.034" classname="Api08BasketUserRegistration"/>
+  </testsuite>
+  <testsuite name="API-08 Login" id="fa3fb361-9a40-4bed-89c5-9538908b44ff" timestamp="2026-12-11T16:56:57.295Z" tests="2" failures="0" errors="0" time="0.025">
+    <testcase name="HTTP 200" time="0.025" classname="Api08Login"/>
+    <testcase name="Authentication and basket ID" time="0.025" classname="Api08Login"/>
+  </testsuite>
+  <testsuite name="API-08 Add product" id="e2d0c998-38ef-4e4e-bf87-c0fc61834117" timestamp="2026-12-11T16:56:57.295Z" tests="2" failures="0" errors="0" time="0.014">
+    <testcase name="HTTP 200" time="0.014" classname="Api08AddProduct"/>
+    <testcase name="Basket addition success" time="0.014" classname="Api08AddProduct"/>
+  </testsuite>
+  <testsuite name="API-08 Verify basket" id="c6535070-264e-483d-85e5-880629b51865" timestamp="2026-12-11T16:56:57.295Z" tests="2" failures="0" errors="0" time="0.030">
+    <testcase name="HTTP 200" time="0.030" classname="Api08VerifyBasket"/>
+    <testcase name="Apple Juice quantity is one" time="0.030" classname="Api08VerifyBasket"/>
+  </testsuite>
+</testsuites>
